@@ -7,6 +7,8 @@
 // Aviso de atualização (v1.4): servidor informa versão mais nova + link do APK em /version.
 // Tela de entrada (v1.6): cliente abre em criar conta/entrar/convidado; protocolo de contas igual.
 // Personagens arredondados animados (v1.7): so cliente; protocolo igual, MIN_APP_VERSION segue 1.4.
+// Correcoes visuais (v1.8): arma em primeira pessoa compacta, tracante some
+// e para na parede/chao, respawn visivel; protocolo igual, MIN segue 1.4.
 'use strict';
 const http = require('http');
 const fs = require('fs');
@@ -30,9 +32,9 @@ const COUNTDOWN_MS = parseInt(process.env.ORVEX_COUNTDOWN_MS || '3000', 10);   /
 // Quem abrir o jogo com versão antiga vê o aviso com botão ATUALIZAR.
 // (Também dá pra trocar sem mexer no código, pelas variáveis de ambiente
 //  ORVEX_LATEST_APP_VERSION / ORVEX_UPDATE_URL / ORVEX_UPDATE_NOTES.)
-const LATEST_APP_VERSION = process.env.ORVEX_LATEST_APP_VERSION || '1.7';
-const UPDATE_URL = process.env.ORVEX_UPDATE_URL || 'https://muse.ai/files/1519010587958974/1178695094869182/ryfun6zl4fqc37d9gy3268j6/ORVEX-v1.7.apk'; // <-- link do APK mais novo (preencher a cada entrega)
-const UPDATE_NOTES = process.env.ORVEX_UPDATE_NOTES || 'Novidades: personagens novos, arredondados e animados, nada de boneco quadrado.';
+const LATEST_APP_VERSION = process.env.ORVEX_LATEST_APP_VERSION || '1.8';
+const UPDATE_URL = process.env.ORVEX_UPDATE_URL || 'https://muse.ai/files/1519010587958974/1216929197667653/hlgp31ra8efkrwq9ws4t23vy/ORVEX-v1.8.apk'; // <-- link do APK mais novo (preencher a cada entrega)
+const UPDATE_NOTES = process.env.ORVEX_UPDATE_NOTES || 'Novidades: personagens mais bonitos, menu novo limpo, arma corrigida e sem boneco fantasma.';
 const MIN_APP_VERSION = process.env.ORVEX_MIN_APP_VERSION || '1.4'; // abaixo disso o aviso é mais forte (versão antiga demais); só subir quando a antiga quebrar
 const MAP = 56;
 // Aparencia do personagem: listas fechadas (mesmos tamanhos do cliente), sem texto livre
@@ -137,7 +139,7 @@ const server = http.createServer((req, res) => {
       minApp: MIN_APP_VERSION, updateUrl: UPDATE_URL, notes: UPDATE_NOTES }));
   } else if (req.url === '/health') {
     res.writeHead(200, {'Content-Type':'application/json'});
-    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '1.7', latestApp: LATEST_APP_VERSION,
+    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '1.8', latestApp: LATEST_APP_VERSION,
       rooms: rooms.size,
       accounts: Object.keys(db.accounts).length,
       queues: Object.fromEntries(Object.entries(queues).map(([m,q])=>[m,q.length])) }));
@@ -296,6 +298,15 @@ function enqueue(player,mode){
   tryMatch(mode);
 }
 
+function rayEnd(o,d,maxDist){ // fim do tracante: para na parede/chao/borda, nao atravessa o ceu
+  const max=maxDist||80;
+  for(let t=1;t<max;t+=.75){
+    const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t;
+    if(y<0||Math.abs(x)>MAP||Math.abs(z)>MAP)return t;
+    for(const c of COLLIDERS) if(x>c.minX&&x<c.maxX&&z>c.minZ&&z<c.maxZ&&y<c.h)return t;
+  }
+  return max;
+}
 function lineBlocked(a,b){
   const steps=28;
   for(let i=1;i<steps;i++){
@@ -333,7 +344,7 @@ function handleShoot(room, shooter, m){
     if(t!==null&&t<130&&(!best||t<best.t))best={p,t,head};
   }
   let hitId=null,killedId=null,headshot=false;
-  let ex=o.x+d.x*80,ey=o.y+d.y*80,ez=o.z+d.z*80;
+  const endDist=rayEnd(o,d,80); let ex=o.x+d.x*endDist,ey=o.y+d.y*endDist,ez=o.z+d.z*endDist;
   if(best){
     const hitPoint={x:o.x+d.x*best.t,y:o.y+d.y*best.t,z:o.z+d.z*best.t};
     if(!lineBlocked(o,hitPoint)){
@@ -507,7 +518,7 @@ setInterval(()=>{
     }
     const timeLeft=Math.max(0,(room.endsAt-now)/1000);
     broadcast(room,{t:'snap',scores:room.scores,timeLeft:+timeLeft.toFixed(1),
-      players:[...room.players.values()].map(p=>({id:p.id,x:+p.x.toFixed(2),y:+p.y.toFixed(2),z:+p.z.toFixed(2),yaw:+p.yaw.toFixed(3),hp:p.hp,alive:p.alive}))});
+      players:[...room.players.values()].map(p=>({id:p.id,name:p.name,team:p.team,look:p.look,x:+p.x.toFixed(2),y:+p.y.toFixed(2),z:+p.z.toFixed(2),yaw:+p.yaw.toFixed(3),hp:p.hp,alive:p.alive}))}); // nome/time/aparencia no snap: entrada tardia nunca fica invisivel
     if(timeLeft<=0)endMatch(room);
   }
 },66);
