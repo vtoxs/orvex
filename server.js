@@ -15,6 +15,15 @@ const MODES = { solo: 1, duo: 2, squad: 4 }; // jogadores por time em cada modo
 const QUEUE_WAIT_MS = parseInt(process.env.ORVEX_QUEUE_WAIT_MS || '12000', 10); // espera p/ começar com mínimo jogável
 const COUNTDOWN_MS = parseInt(process.env.ORVEX_COUNTDOWN_MS || '3000', 10);   // contagem ao achar partida
 const MAP = 56;
+// Aparencia do personagem: listas fechadas (mesmos tamanhos do cliente), sem texto livre
+const LOOK_LIMITS = { hair: 6, hairColor: 6, outfit: 6, skin: 4 };
+function sanitizeLook(l){
+  l = (l && typeof l === 'object') ? l : {};
+  const idx = (v, n) => { v = parseInt(v, 10); return Number.isFinite(v) ? clamp(v, 0, n - 1) : 0; };
+  return { g: l.g === 'f' ? 'f' : 'm',
+    hair: idx(l.hair, LOOK_LIMITS.hair), hairColor: idx(l.hairColor, LOOK_LIMITS.hairColor),
+    outfit: idx(l.outfit, LOOK_LIMITS.outfit), skin: idx(l.skin, LOOK_LIMITS.skin) };
+}
 const FIRE_MS = 110;          // intervalo mínimo entre tiros
 const DMG_BODY = 34, DMG_HEAD = 60;
 
@@ -37,7 +46,7 @@ const server = http.createServer((req, res) => {
     });
   } else if (req.url === '/health') {
     res.writeHead(200, {'Content-Type':'application/json'});
-    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '1.1', rooms: rooms.size,
+    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '1.2', rooms: rooms.size,
       queues: Object.fromEntries(Object.entries(queues).map(([m,q])=>[m,q.length])) }));
   } else { res.writeHead(404); res.end(); }
 });
@@ -58,7 +67,7 @@ function spawnFor(team, idx){
 }
 function publicPlayers(room){
   return [...room.players.values()].map(p=>({id:p.id,name:p.name,team:p.team,host:p.id===room.hostId,
-    x:p.x,y:p.y,z:p.z,yaw:p.yaw,hp:p.hp,alive:p.alive}));
+    x:p.x,y:p.y,z:p.z,yaw:p.yaw,hp:p.hp,alive:p.alive,look:p.look}));
 }
 function broadcast(room, obj){
   const s=JSON.stringify(obj);
@@ -234,13 +243,13 @@ function handleShoot(room, shooter, m){
 
 const wss=new WebSocketServer({server});
 wss.on('connection',ws=>{
-  const player={id:nextId++,ws,name:'Jogador',team:'blue',x:0,y:0,z:0,yaw:0,pitch:0,hp:100,alive:true,lastShot:0,respawnAt:0,room:null,queueMode:null,queueSince:0};
+  const player={id:nextId++,ws,look:sanitizeLook(null),name:'Jogador',team:'blue',x:0,y:0,z:0,yaw:0,pitch:0,hp:100,alive:true,lastShot:0,respawnAt:0,room:null,queueMode:null,queueSince:0};
   const send=o=>{if(ws.readyState===1)ws.send(JSON.stringify(o));};
   ws.on('message',raw=>{
     let m; try{m=JSON.parse(raw);}catch(e){return;}
     if(m.t==='queue'){
       const mode=MODES[m.mode]?m.mode:'squad';
-      player.name=String(m.name||'Jogador').slice(0,14)||'Jogador';
+      player.name=String(m.name||'Jogador').slice(0,14)||'Jogador'; player.look=sanitizeLook(m.look);
       if(player.room)leave(); // saiu da partida anterior pra procurar outra
       enqueue(player,mode);
     }
@@ -253,7 +262,7 @@ wss.on('connection',ws=>{
     else if(m.t==='create'||m.t==='join'){
       if(player.room)return;
       removeFromQueue(player);
-      player.name=String(m.name||'Jogador').slice(0,14)||'Jogador';
+      player.name=String(m.name||'Jogador').slice(0,14)||'Jogador'; player.look=sanitizeLook(m.look);
       let room;
       if(m.t==='create'){
         const mode=MODES[m.mode]?m.mode:'squad';
