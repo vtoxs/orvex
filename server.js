@@ -2,10 +2,13 @@
 // Matchmaking automático por modo (Solo/Duo/Squad) com botão JOGAR; sala privada
 // por código continua como opção secundária pra jogar com amigos. Sem robôs.
 // Servidor autoritativo: vida, dano, placar, respawn e fim de partida validados aqui.
+// Contas de jogador (v1.3): criar conta/entrar salva personagem e estatísticas.
+// Senha guardada só como hash scrypt com salt; sessão por token aleatório (hash guardado).
 'use strict';
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 3000;
@@ -27,6 +30,72 @@ function sanitizeLook(l){
 const FIRE_MS = 110;          // intervalo mínimo entre tiros
 const DMG_BODY = 34, DMG_HEAD = 60;
 
+// ---------- Contas de jogador ----------
+// Persistência em arquivo JSON com escrita atômica (tmp + rename). No Railway trial
+// o disco é efêmero: um redeploy pode apagar o arquivo. ORVEX_ACCOUNTS_FILE permite
+// apontar pra um volume persistente depois, sem mudar o código (troca por banco idem).
+const ACCOUNTS_FILE = process.env.ORVEX_ACCOUNTS_FILE || path.join(__dirname, 'data', 'accounts.json');
+const SESSION_MS = 30 * 24 * 60 * 60 * 1000; // token vale 30 dias
+let db = { accounts: {}, sessions: {} };
+try {
+  const raw = fs.readFileSync(ACCOUNTS_FILE, 'utf8');
+  const parsed = JSON.parse(raw);
+  if (parsed && typeof parsed === 'object') {
+    db.accounts = parsed.accounts && typeof parsed.accounts === 'object' ? parsed.accounts : {};
+    db.sessions = parsed.sessions && typeof parsed.sessions === 'object' ? parsed.sessions : {};
+  }
+} catch (e) { if (e.code !== 'ENOENT') console.log('ORVEX contas: arquivo ilegível, começando vazio'); }
+function saveDb() {
+  try {
+    fs.mkdirSync(path.dirname(ACCOUNTS_FILE), { recursive: true });
+    const tmp = ACCOUNTS_FILE + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(db), { mode: 0o600 });
+    fs.renameSync(tmp, ACCOUNTS_FILE); // troca atômica: nunca fica arquivo pela metade
+  } catch (e) { console.log('ORVEX contas: falha ao salvar progresso'); }
+}
+const USER_RE = /^[A-Za-z0-9_.-]{3,14}$/;
+function hashPassword(password, salt) {
+  return new Promise((resolve, reject) =>
+    crypto.scrypt(password, salt, 64, { N: 16384, r: 8, p: 1 }, (e, k) => e ? reject(e) : resolve(k)));
+}
+function levelOf(xp) { return Math.floor(Math.sqrt(Math.max(0, xp) / 100)) + 1; }
+function profileOf(acc) {
+  const xp = acc.stats.xp | 0, level = levelOf(xp);
+  return { username: acc.username, look: sanitizeLook(acc.look),
+    stats: { matches: acc.stats.matches | 0, wins: acc.stats.wins | 0,
+      kills: acc.stats.kills | 0, deaths: acc.stats.deaths | 0, xp },
+    level, xp, nextLevelXp: 100 * level * level };
+}
+function newSession(username) {
+  const token = crypto.randomBytes(32).toString('base64url');
+  const th = crypto.createHash('sha256').update(token).digest('hex');
+  db.sessions[th] = { username: username.toLowerCase(), expires: Date.now() + SESSION_MS };
+  saveDb();
+  return token;
+}
+function accountFromToken(token) {
+  if (!token || typeof token !== 'string' || token.length > 200) return null;
+  const th = crypto.createHash('sha256').update(token).digest('hex');
+  const s = db.sessions[th];
+  if (!s) return null;
+  if (s.expires < Date.now()) { delete db.sessions[th]; saveDb(); return null; }
+  return db.accounts[s.username] || null;
+}
+// Limite simples de tentativas: 8 erros em 10 min (por conta+IP) bloqueia por 10 min.
+const loginFails = new Map();
+function loginBlocked(key) {
+  const rec = loginFails.get(key);
+  return !!(rec && rec.until > Date.now());
+}
+function noteLoginFail(key) {
+  const now = Date.now();
+  let rec = loginFails.get(key);
+  if (!rec || now - rec.first > 10 * 60 * 1000) rec = { count: 0, first: now, until: 0 };
+  rec.count++;
+  if (rec.count >= 8) rec.until = now + 10 * 60 * 1000;
+  loginFails.set(key, rec);
+}
+
 // Caixas de cobertura (mesmas do cliente) pra validar tiro através de parede
 const COLLIDERS = [
   [0,0,10,10,6],[-20,-20,12,9,7],[20,20,12,9,7],[20,-20,12,9,7],[-20,20,12,9,7],
@@ -46,7 +115,8 @@ const server = http.createServer((req, res) => {
     });
   } else if (req.url === '/health') {
     res.writeHead(200, {'Content-Type':'application/json'});
-    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '1.2', rooms: rooms.size,
+    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '1.3', rooms: rooms.size,
+      accounts: Object.keys(db.accounts).length,
       queues: Object.fromEntries(Object.entries(queues).map(([m,q])=>[m,q.length])) }));
   } else { res.writeHead(404); res.end(); }
 });
@@ -87,12 +157,28 @@ function pickTeam(room){
 function startMatch(room){
   if(room.countdownTimer){clearTimeout(room.countdownTimer);room.countdownTimer=null;}
   room.phase='playing'; room.scores={blue:0,red:0}; room.endsAt=Date.now()+MATCH_TIME*1000;
+  room.credited=new Set();
   const idx={blue:0,red:0};
   for(const p of room.players.values()){
     const s=spawnFor(p.team, idx[p.team]++);
     p.x=s.x;p.y=0;p.z=s.z;p.yaw=s.yaw;p.hp=100;p.alive=true;p.respawnAt=0;
+    p.matchKills=0; p.matchDeaths=0;
   }
   broadcast(room,{t:'begin',goal:GOAL,scores:room.scores,timeLeft:MATCH_TIME,players:publicPlayers(room)});
+}
+// Salva estatísticas/XP de quem está logado (convidado não salva nada).
+function creditMatch(room, p, won){
+  if(!p.account || !room.credited || room.credited.has(p.id)) return;
+  room.credited.add(p.id);
+  const st=p.account.stats;
+  const kills=p.matchKills|0, deaths=p.matchDeaths|0;
+  const xpGain=20+(won?30:0)+kills*10;
+  st.matches=(st.matches|0)+1; if(won)st.wins=(st.wins|0)+1;
+  st.kills=(st.kills|0)+kills; st.deaths=(st.deaths|0)+deaths; st.xp=(st.xp|0)+xpGain;
+  p.account.look=sanitizeLook(p.look);
+  saveDb();
+  if(p.ws.readyState===1) p.ws.send(JSON.stringify({t:'profile',profile:profileOf(p.account),
+    lastMatch:{xp:xpGain,kills,deaths,won:!!won}}));
 }
 function endMatch(room){
   if(room.phase!=='playing')return;
@@ -100,6 +186,7 @@ function endMatch(room){
   const {blue,red}=room.scores;
   const winner = blue===red ? 'draw' : (blue>red?'blue':'red');
   broadcast(room,{t:'end',winner,scores:room.scores});
+  for(const p of room.players.values()) creditMatch(room,p,winner===p.team);
   sendLobby(room);
 }
 
@@ -233,6 +320,8 @@ function handleShoot(room, shooter, m){
       if(best.p.hp<=0){
         best.p.hp=0; best.p.alive=false; best.p.respawnAt=now+3000;
         killedId=best.p.id; room.scores[shooter.team]++;
+        shooter.matchKills=(shooter.matchKills|0)+1;
+        best.p.matchDeaths=(best.p.matchDeaths|0)+1;
       }
     }
   }
@@ -242,14 +331,73 @@ function handleShoot(room, shooter, m){
 }
 
 const wss=new WebSocketServer({server});
-wss.on('connection',ws=>{
-  const player={id:nextId++,ws,look:sanitizeLook(null),name:'Jogador',team:'blue',x:0,y:0,z:0,yaw:0,pitch:0,hp:100,alive:true,lastShot:0,respawnAt:0,room:null,queueMode:null,queueSince:0};
+wss.on('connection',(ws,req)=>{
+  const ip=String((req.headers['x-forwarded-for']||'').split(',')[0].trim()||req.socket.remoteAddress||'?');
+  const player={id:nextId++,ws,look:sanitizeLook(null),name:'Jogador',team:'blue',x:0,y:0,z:0,yaw:0,pitch:0,hp:100,alive:true,lastShot:0,respawnAt:0,room:null,queueMode:null,queueSince:0,account:null,matchKills:0,matchDeaths:0};
   const send=o=>{if(ws.readyState===1)ws.send(JSON.stringify(o));};
+  function bindAccount(acc){
+    player.account=acc; player.name=acc.username; player.look=sanitizeLook(acc.look);
+  }
+  async function handleAuth(m){
+    const username=String(m.username||'').trim();
+    const password=String(m.password||'');
+    const key=ip+'|'+username.toLowerCase();
+    if(loginBlocked(key)) return send({t:'authErr',msg:'Muitas tentativas erradas. Espera uns minutos e tenta de novo.'});
+    if(!USER_RE.test(username)) return send({t:'authErr',msg:'Nome de usuário: 3 a 14 letras, números, ponto, traço ou _.'});
+    if(password.length<6||password.length>64) return send({t:'authErr',msg:'Senha: pelo menos 6 caracteres.'});
+    const lower=username.toLowerCase();
+    if(m.t==='register'){
+      if(db.accounts[lower]) return send({t:'authErr',msg:'Esse nome de usuário já existe. Escolhe outro ou toca em ENTRAR.'});
+      const salt=crypto.randomBytes(16).toString('hex');
+      const hash=(await hashPassword(password,salt)).toString('hex');
+      if(db.accounts[lower]) return send({t:'authErr',msg:'Esse nome de usuário já existe. Escolhe outro ou toca em ENTRAR.'});
+      db.accounts[lower]={username,salt,hash,createdAt:Date.now(),look:sanitizeLook(m.look),
+        stats:{matches:0,wins:0,kills:0,deaths:0,xp:0}};
+      const token=newSession(username); // newSession salva o banco
+      bindAccount(db.accounts[lower]);
+      send({t:'authOk',token,profile:profileOf(player.account),created:true});
+    }else{ // login
+      const acc=db.accounts[lower];
+      if(!acc){ noteLoginFail(key); return send({t:'authErr',msg:'Usuário ou senha errados. Confere e tenta de novo.'}); }
+      const hash=await hashPassword(password,acc.salt);
+      const ok=crypto.timingSafeEqual(hash,Buffer.from(acc.hash,'hex'));
+      if(!ok){ noteLoginFail(key); return send({t:'authErr',msg:'Usuário ou senha errados. Confere e tenta de novo.'}); }
+      loginFails.delete(key);
+      const token=newSession(acc.username);
+      bindAccount(acc);
+      send({t:'authOk',token,profile:profileOf(acc)});
+    }
+  }
   ws.on('message',raw=>{
     let m; try{m=JSON.parse(raw);}catch(e){return;}
-    if(m.t==='queue'){
+    if(m.t==='register'||m.t==='login'){
+      handleAuth(m).catch(()=>send({t:'authErr',msg:'Deu erro no servidor. Tenta de novo.'}));
+    }
+    else if(m.t==='auth'){ // retoma sessão pelo token salvo no aparelho
+      const acc=accountFromToken(m.token);
+      if(!acc) return send({t:'authErr',msg:'Sessão expirada. Entra de novo com usuário e senha.',expired:true});
+      bindAccount(acc);
+      send({t:'authOk',token:m.token,profile:profileOf(acc),resumed:true});
+    }
+    else if(m.t==='logout'){
+      if(m.token&&typeof m.token==='string'){
+        const th=crypto.createHash('sha256').update(m.token).digest('hex');
+        if(db.sessions[th]){delete db.sessions[th];saveDb();}
+      }
+      player.account=null;
+      send({t:'loggedOut'});
+    }
+    else if(m.t==='saveProgress'){ // personagem/nome salvos na conta
+      if(!player.account) return send({t:'authErr',msg:'Entra na sua conta pra salvar o progresso.'});
+      player.look=sanitizeLook(m.look); player.account.look=player.look;
+      saveDb();
+      send({t:'profile',profile:profileOf(player.account)});
+    }
+    else if(m.t==='queue'){
       const mode=MODES[m.mode]?m.mode:'squad';
-      player.name=String(m.name||'Jogador').slice(0,14)||'Jogador'; player.look=sanitizeLook(m.look);
+      if(player.account){ player.name=player.account.username; player.look=sanitizeLook(m.look||player.account.look);
+        player.account.look=player.look; saveDb(); } // logado: nome da conta, personagem salvo
+      else { player.name=String(m.name||'Jogador').slice(0,14)||'Jogador'; player.look=sanitizeLook(m.look); }
       if(player.room)leave(); // saiu da partida anterior pra procurar outra
       enqueue(player,mode);
     }
@@ -262,7 +410,9 @@ wss.on('connection',ws=>{
     else if(m.t==='create'||m.t==='join'){
       if(player.room)return;
       removeFromQueue(player);
-      player.name=String(m.name||'Jogador').slice(0,14)||'Jogador'; player.look=sanitizeLook(m.look);
+      if(player.account){ player.name=player.account.username; player.look=sanitizeLook(m.look||player.account.look);
+        player.account.look=player.look; saveDb(); } // logado: nome da conta, personagem salvo
+      else { player.name=String(m.name||'Jogador').slice(0,14)||'Jogador'; player.look=sanitizeLook(m.look); }
       let room;
       if(m.t==='create'){
         const mode=MODES[m.mode]?m.mode:'squad';
@@ -305,6 +455,7 @@ wss.on('connection',ws=>{
   function leave(){
     removeFromQueue(player);
     const room=player.room; if(!room)return;
+    if(room.phase==='playing')creditMatch(room,player,false); // saiu no meio: salva o que fez, sem vitória
     room.players.delete(player.id); player.room=null;
     if(room.players.size===0){rooms.delete(room.code);return;}
     if(room.hostId===player.id)room.hostId=[...room.players.keys()][0];
