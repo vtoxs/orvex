@@ -4,6 +4,7 @@
 // Servidor autoritativo: vida, dano, placar, respawn e fim de partida validados aqui.
 // Contas de jogador (v1.3): criar conta/entrar salva personagem e estatísticas.
 // Senha guardada só como hash scrypt com salt; sessão por token aleatório (hash guardado).
+// Aviso de atualização (v1.4): servidor informa versão mais nova + link do APK em /version.
 'use strict';
 const http = require('http');
 const fs = require('fs');
@@ -17,6 +18,20 @@ const MATCH_TIME = parseInt(process.env.ORVEX_TIME || '180', 10); // segundos
 const MODES = { solo: 1, duo: 2, squad: 4 }; // jogadores por time em cada modo
 const QUEUE_WAIT_MS = parseInt(process.env.ORVEX_QUEUE_WAIT_MS || '12000', 10); // espera p/ começar com mínimo jogável
 const COUNTDOWN_MS = parseInt(process.env.ORVEX_COUNTDOWN_MS || '3000', 10);   // contagem ao achar partida
+
+// ===== ATUALIZAÇÃO DO APLICATIVO (aviso dentro do jogo) =====
+// A CADA NOVA VERSÃO, trocar os 3 valores abaixo e republicar o servidor:
+//   1) subir o APK novo e pegar o link de download dele;
+//   2) LATEST_APP_VERSION = versão nova (ex.: '1.5');
+//   3) UPDATE_URL = link de download do APK novo;
+//   4) UPDATE_NOTES = novidades em uma frase curta.
+// Quem abrir o jogo com versão antiga vê o aviso com botão ATUALIZAR.
+// (Também dá pra trocar sem mexer no código, pelas variáveis de ambiente
+//  ORVEX_LATEST_APP_VERSION / ORVEX_UPDATE_URL / ORVEX_UPDATE_NOTES.)
+const LATEST_APP_VERSION = process.env.ORVEX_LATEST_APP_VERSION || '1.4';
+const UPDATE_URL = process.env.ORVEX_UPDATE_URL || 'https://muse.ai/files/1519010587958974/2617858162029038/wiyubvm35ljurtqgr7cy14po/ORVEX-v1.4.apk'; // <-- link do APK mais novo (preencher a cada entrega)
+const UPDATE_NOTES = process.env.ORVEX_UPDATE_NOTES || 'Novidades: agora o jogo avisa quando tem atualização nova.';
+const MIN_APP_VERSION = process.env.ORVEX_MIN_APP_VERSION || '1.4'; // abaixo disso o aviso é mais forte (versão antiga demais); só subir quando a antiga quebrar
 const MAP = 56;
 // Aparencia do personagem: listas fechadas (mesmos tamanhos do cliente), sem texto livre
 const LOOK_LIMITS = { hair: 6, hairColor: 6, outfit: 6, skin: 4 };
@@ -113,9 +128,15 @@ const server = http.createServer((req, res) => {
       if (err) { res.writeHead(200, {'Content-Type':'text/plain; charset=utf-8'}); res.end('ORVEX servidor online.'); }
       else { res.writeHead(200, {'Content-Type':'text/html; charset=utf-8'}); res.end(data); }
     });
+  } else if (req.url === '/version' || req.url.startsWith('/version?')) {
+    // O aplicativo consulta aqui ao abrir pra saber se tem atualização nova.
+    res.writeHead(200, {'Content-Type':'application/json', 'Cache-Control':'no-store'});
+    res.end(JSON.stringify({ ok: true, game: 'ORVEX', latestApp: LATEST_APP_VERSION,
+      minApp: MIN_APP_VERSION, updateUrl: UPDATE_URL, notes: UPDATE_NOTES }));
   } else if (req.url === '/health') {
     res.writeHead(200, {'Content-Type':'application/json'});
-    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '1.3', rooms: rooms.size,
+    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '1.4', latestApp: LATEST_APP_VERSION,
+      rooms: rooms.size,
       accounts: Object.keys(db.accounts).length,
       queues: Object.fromEntries(Object.entries(queues).map(([m,q])=>[m,q.length])) }));
   } else { res.writeHead(404); res.end(); }
