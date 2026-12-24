@@ -217,7 +217,7 @@
     </div>
   </div>
   <div id="entryMsg"></div>
-  <div id="entryVersion">ORVEX v2.2</div>
+  <div id="entryVersion">ORVEX v2.3</div>
 </div>
 
 <div id="menu" class="screen hidden">
@@ -258,7 +258,7 @@
   </div>
   <div id="accountStatus" class="hidden"></div>
   <div id="netStatus"></div>
-  <div id="version">ORVEX v2.2</div>
+  <div id="version">ORVEX v2.3</div>
 </div>
 
 <button id="updateChip" class="hidden">🔄 Atualização disponível</button>
@@ -674,7 +674,7 @@ const SERVER=qs.get('server')||SERVER_URL;
    nova. Se a instalada for menor, mostra o aviso com botão ATUALIZAR.
    APP_VERSION é a versão DESTE aplicativo: trocar a cada nova versão. */
 /*__UPDATE_LOGIC_START__*/
-const APP_VERSION='2.2';
+const APP_VERSION='2.3';
 function cmpVersion(a,b){ // -1 se a<b, 0 se igual, 1 se a>b (ex.: '1.4' x '1.10')
   const pa=String(a).split('.'),pb=String(b).split('.');
   for(let i=0;i<Math.max(pa.length,pb.length);i++){
@@ -734,6 +734,12 @@ function hideUpdateNotice(){ // "Depois": fecha, joga mesmo assim, chip fica vis
   $('updateNotice').classList.add('hidden');
   if(updateDec&&updateDec.show&&(phase==='menu'||phase==='entry'))$('updateChip').classList.remove('hidden');
 }
+function applyUpdateInfo(info){ // caminho garantido: fetch OU WebSocket (sem CORS)
+  if(!info||!info.latestApp)return false;
+  updateInfo=info; updateDec=updateDecision(APP_VERSION,info);
+  renderUpdateNotice();
+  return true;
+}
 function checkForUpdate(force){
   if(updateChecking)return Promise.resolve(false);
   const now=Date.now();
@@ -745,9 +751,7 @@ function checkForUpdate(force){
   return fetch(base+'/version?t='+now,ctrl?{signal:ctrl.signal,cache:'no-store'}:{cache:'no-store'})
     .then(r=>{ if(!r.ok)throw new Error('version http '+r.status); return r.json(); })
     .then(info=>{ if(to)clearTimeout(to);
-      if(!info||!info.latestApp)throw new Error('version invalido');
-      updateInfo=info; updateDec=updateDecision(APP_VERSION,info);
-      renderUpdateNotice(); // mostra agora se estiver em entry/menu; senao fica pendente pro menu
+      if(!applyUpdateInfo(info))throw new Error('version invalido');
       return true;
     })
     .catch(()=>{ if(to)clearTimeout(to); updateLastCheckAt=0; return false; }) // falhou: proxima tela/periodica tenta de novo
@@ -1389,7 +1393,8 @@ function syncPlayers(list){
   for(const [id,p] of players){ if(!seen.has(id)){ removePlayerMesh(p); players.delete(id);} }
 }
 function onMsg(m){
-  if(m.t==='authOk'){
+  if(m.t==='version'){ applyUpdateInfo(m); } // servidor avisa a versao ao conectar (WebSocket, sem CORS)
+  else if(m.t==='authOk'){
     socketAuthed=true;
     if(m.token){ authToken=m.token; try{localStorage.setItem('orvexToken',m.token);}catch(e){} }
     if(m.profile)applyProfile(m.profile);
