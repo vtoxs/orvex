@@ -247,9 +247,10 @@
       <button class="bigBtn" id="btnEntrySubmit" style="font-size:4.2vmin;padding:2.2vmin 6vmin">CRIAR CONTA</button>
       <button class="smallBtn" id="btnEntryBack">← VOLTAR</button>
     </div>
+    <button class="smallBtn" id="btnEntryGuest">👤 ENTRAR COMO CONVIDADO</button>
   </div>
   <div id="entryMsg"></div>
-  <div id="entryVersion">ORVEX v2.4</div>
+  <div id="entryVersion">ORVEX v2.5</div>
 </div>
 
 <div id="menu" class="screen hidden">
@@ -290,7 +291,7 @@
   </div>
   <div id="accountStatus" class="hidden"></div>
   <div id="netStatus"></div>
-  <div id="version">ORVEX v2.4</div>
+  <div id="version">ORVEX v2.5</div>
 </div>
 
 <button id="updateChip" class="hidden">🔄 ATUALIZAR AGORA</button>
@@ -803,7 +804,7 @@ const SERVER=qs.get('server')||SERVER_URL;
    nova. Se a instalada for menor, mostra o aviso com botão ATUALIZAR.
    APP_VERSION é a versão DESTE aplicativo: trocar a cada nova versão. */
 /*__UPDATE_LOGIC_START__*/
-const APP_VERSION='2.4';
+const APP_VERSION='2.5';
 function cmpVersion(a,b){ // -1 se a<b, 0 se igual, 1 se a>b (ex.: '1.4' x '1.10')
   const pa=String(a).split('.'),pb=String(b).split('.');
   for(let i=0;i<Math.max(pa.length,pb.length);i++){
@@ -849,8 +850,8 @@ function renderUpdateNotice(){ // decide o que aparece conforme a tela atual (ch
   if(phase==='menu'){ // menu: cartao completo (ou chip, se ja tocou em Depois nesta versao)
     if(updateNoticeOpen||!updateDismissed())showUpdateNotice(d);
     else { $('updateNotice').classList.add('hidden'); $('updateChip').classList.remove('hidden'); }
-  } else if(phase==='entry'){ // entrada: cartao grande ao abrir; Depois deixa o chip grande
-    if(updateNoticeOpen||!updateDismissed())showUpdateNotice(d);
+  } else if(phase==='entry'){ // entrada: SO o chip grande; cartao nunca cobre os botoes de login
+    if(updateNoticeOpen)showUpdateNotice(d); // so abre se a pessoa tocar no chip
     else { $('updateNotice').classList.add('hidden'); $('updateChip').classList.remove('hidden'); }
   } else { // partida/busca/etc.: nao interrompe; fica pendente e aparece ao voltar
     updateNoticeOpen=false;
@@ -919,7 +920,7 @@ function shouldShowNamePlate(myTeam,playerTeam,alive,lay){
    Quem tem sessao salva entra direto no menu (botao Continuar como <nome>
    fica de reserva se a conexao falhar). */
 /*__ENTRY_LOGIC_START__*/
-const GOOGLE_SOON_MSG='O login com Google chega em breve. Por enquanto, cria uma conta com nome e senha ou entra como convidado.';
+const GOOGLE_LOGIN_MSG='Abrindo o login do Google no navegador… escolhe sua conta lá e volta pro jogo. A senha do Google nunca é pedida aqui dentro.';
 function entryDecision(st){ // funcao pura, testavel
   st=st||{};
   if(st.account)return {screen:'menu',action:'enter',continueLabel:''};
@@ -927,9 +928,9 @@ function entryDecision(st){ // funcao pura, testavel
   if(st.hasToken)return {screen:'entry',action:'resume',continueLabel:'▶ CONTINUAR NA MINHA CONTA'};
   return {screen:'entry',action:'choose',continueLabel:''};
 }
-function socialLogin(provider){ // ponto unico pra plugar OAuth de verdade depois
-  if(provider==='google')return {ok:false,soon:true,msg:GOOGLE_SOON_MSG};
-  return {ok:false,soon:true,msg:'Esse login chega em breve.'};
+function socialLogin(provider){ // login social de verdade (Google via navegador)
+  if(provider==='google')return {ok:true,provider:'google',msg:GOOGLE_LOGIN_MSG};
+  return {ok:false,msg:'Esse login não está disponível. Cria uma conta ou entra como convidado.'};
 }
 /*__ENTRY_LOGIC_END__*/
 let entered=false,entryAuthMode='register',savedAccountName=null;
@@ -942,7 +943,9 @@ let scores={blue:0,red:0},timeLeft=600,goal=20; // partida de 10 minutos
 const me={x:0,y:0,z:MAP-8,vy:0,yaw:Math.PI,pitch:0,hp:200,alive:true,ammo:30,reloading:false,lastShot:0,regen:false};
 let firing=false,aiming=false,adsT=0,joy={x:0,y:0,id:null},lookId=null,lastLX=0,lastLY=0,keys={};
 let sprinting=false,stamina=100,exhausted=false,grenadeCount=2,knifeSwingAt=0;
-let posture='stand',eyeHCur=POSTURES.stand.eye; // postura atual + altura da camera suavizada
+/* posture/eyeHCur sao declarados DEPOIS da tabela POSTURES (abaixo):
+   usar POSTURES antes da declaracao quebra o script inteiro ao carregar
+   (foi o bug da v2.4: tela de entrada visivel, nenhum botao funcionava). */
 /*__TOGGLE_LOGIC_START__*/
 /* Mira e correr sao LIGA/DESLIGA (v2.2): tocar ativa e fica, tocar de
    novo desativa; soltar o dedo nao desliga. Cansado desliga a corrida. */
@@ -960,6 +963,7 @@ const POSTURES={
 function sanitizePosture(p){ return POSTURES[p]?p:'stand'; }
 function postureInfo(p){ return POSTURES[sanitizePosture(p)]; }
 /*__POSTURE_LOGIC_END__*/
+let posture='stand',eyeHCur=POSTURES.stand.eye; // postura atual + altura da camera suavizada
 const WEAPON_INFO={
   rifle:{label:'RIFLE VEX-1',btn:'🔫<br>RIFLE',mag:30,reloadMs:1300,fireMs:130,adsFov:46},
   sniper:{label:'SNIPER VEX-X',btn:'🎯<br>SNIPER',mag:5,reloadMs:2200,fireMs:950,adsFov:20},
@@ -992,7 +996,7 @@ let myLook={g:'m',hair:0,hairColor:0,outfit:0,skin:1};
 try{ const s=JSON.parse(localStorage.getItem('orvexLook')||'null'); if(s)myLook={...myLook,...s}; }catch(e){}
 function saveLook(){ try{localStorage.setItem('orvexLook',JSON.stringify(myLook));}catch(e){} }
 /* Conta do jogador: token salvo no aparelho, progresso salvo no servidor */
-let account=null,authToken=null,socketAuthed=false,authWaiters=[];
+let account=null,authToken=null,socketAuthed=false,authWaiters=[],authPendingTimer=null;
 try{ authToken=localStorage.getItem('orvexToken')||null; }catch(e){}
 function applyProfile(profile){
   account=profile;
@@ -1521,13 +1525,15 @@ function pName(id){const p=players.get(id);return p?esc(p.name):'?';}
 function pTeam(id){const p=players.get(id);return p?p.team:'blue';}
 
 /* ================= REDE ================= */
+let connectWaiters=[];
 function connect(cb,silent){
   if(ws&&ws.readyState===1)return cb();
+  if(ws&&ws.readyState===0){connectWaiters.push(cb);return;} // ja conectando: espera o mesmo socket
   socketAuthed=false;
   try{ ws=new WebSocket(SERVER); }catch(e){ return netError(silent); }
   const to=setTimeout(()=>{ if(ws.readyState!==1){try{ws.close();}catch(e){} netError(silent);} },8000);
-  ws.onopen=()=>{clearTimeout(to);cb();};
-  ws.onerror=()=>{clearTimeout(to);netError(silent);};
+  ws.onopen=()=>{clearTimeout(to);cb();const w=connectWaiters;connectWaiters=[];w.forEach(f=>f());};
+  ws.onerror=()=>{clearTimeout(to);connectWaiters=[];netError(silent);};
   ws.onclose=()=>{ socketAuthed=false;
     if(phase==='playing'||phase==='lobby'||phase==='searching'||phase==='found'){ centerMsg('⚠ Conexão caiu','#ff7070'); setTimeout(()=>showMenu(),1600);} };
   ws.onmessage=ev=>{ let m; try{m=JSON.parse(ev.data);}catch(e){return;} onMsg(m); };
@@ -1574,6 +1580,7 @@ function syncPlayers(list){
 function onMsg(m){
   if(m.t==='version'){ applyUpdateInfo(m); } // servidor avisa a versao ao conectar (WebSocket, sem CORS)
   else if(m.t==='authOk'){
+    clearTimeout(authPendingTimer);
     socketAuthed=true;
     if(m.token){ authToken=m.token; try{localStorage.setItem('orvexToken',m.token);}catch(e){} }
     if(m.profile)applyProfile(m.profile);
@@ -1583,7 +1590,9 @@ function onMsg(m){
     flushAuthWaiters();
   }
   else if(m.t==='authErr'){
-    if(m.expired){clearAccount();renderEntry();}
+    clearTimeout(authPendingTimer);
+    if(m.expired){clearAccount();renderEntry();
+      if(phase==='entry'){$('entryForm').classList.add('hidden');$('entryBtns').classList.remove('hidden');}}
     if(phase==='account')$('accMsg').textContent='⚠ '+m.msg;
     if(phase==='entry')$('entryMsg').textContent='⚠ '+m.msg;
     flushAuthWaiters();
@@ -1691,7 +1700,7 @@ function setNetStatus(msg){ const el=$('netStatus'); if(!el)return;
   el.textContent=msg||''; el.style.opacity=msg?1:0;
   clearTimeout(netStatusTimer);
   if(msg)netStatusTimer=setTimeout(()=>{el.style.opacity=0;},4200); }
-function showMenu(){ clearTracers(); clearPreview(); refreshMenuPreview(); refreshViewport(); phase='menu'; entered=true; clearInterval(searchTimer); clearInterval(countTimer); hideAll(); $('menu').classList.remove('hidden'); firing=false; aiming=false; sprinting=false; setPosture('stand'); adsT=0; if(camera){camera.fov=HIP_FOV;camera.updateProjectionMatrix();}
+function showMenu(){ try{clearTracers(); clearPreview(); refreshMenuPreview();}catch(e){} refreshViewport(); phase='menu'; entered=true; clearInterval(searchTimer); clearInterval(countTimer); hideAll(); $('menu').classList.remove('hidden'); firing=false; aiming=false; sprinting=false; setPosture('stand'); adsT=0; if(camera){camera.fov=HIP_FOV;camera.updateProjectionMatrix();}
   renderUpdateNotice(); // decisao que chegou antes do menu aparece agora (cartao ou chip)
   checkForUpdate(); } // e reconsulta (com freio de 15s) pra pegar versao que saiu com o jogo aberto
 const MODE_LABEL={solo:'👤 SOLO · 1 contra 1',duo:'👥 DUO · 2 contra 2',squad:'🪖 SQUAD · 4 contra 4'};
@@ -2155,7 +2164,8 @@ function showCreator(){ clearMenuPreview();
 /* ================= BOTÕES / INÍCIO ================= */
 function playerName(){ return ($('nameInput').value||'').trim().slice(0,14)||'Jogador'; }
 function init(){
-  buildScene(); makeGun(); bindControls(); checkRotate(); loop();
+  // Botoes primeiro, 3D por ultimo com protecao: erro de cena/WebGL
+  // nunca pode deixar a tela de entrada sem botoes funcionando (v2.5).
   try{ const saved=localStorage.getItem('orvexName'); if(saved)$('nameInput').value=saved; }catch(e){}
   $('version').textContent='ORVEX v'+APP_VERSION;
   $('entryVersion').textContent='ORVEX v'+APP_VERSION;
@@ -2188,16 +2198,51 @@ function init(){
     if(username.length<3){$('entryMsg').textContent='⚠ Nome de usuário: pelo menos 3 letras.';return;}
     if(password.length<6){$('entryMsg').textContent='⚠ Senha: pelo menos 6 caracteres.';return;}
     $('entryMsg').textContent='Conectando…';
+    clearTimeout(authPendingTimer);
+    authPendingTimer=setTimeout(()=>{ if(phase==='entry')
+      $('entryMsg').textContent='⚠ Demorou pra responder. Confere a internet e tenta de novo, ou entra como convidado.'; },10000);
     connect(()=>send({t:entryAuthMode,username,password,look:myLook})); }; // personagem montado vai junto
-  $('btnGuest').onclick=()=>{ audio(); showMenu();
-    setNetStatus('👤 Você entrou como convidado — progresso não salva. Dá pra criar conta depois no botão CONTA.'); };
+  function enterAsGuest(){ audio(); showMenu();
+    setNetStatus('👤 Você entrou como convidado — progresso não salva. Dá pra criar conta depois no botão CONTA.'); }
+  $('btnGuest').onclick=enterAsGuest;
+  $('btnEntryGuest').onclick=enterAsGuest;
   $('btnContinue').onclick=()=>{ audio(); if(!authToken)return;
     $('entryMsg').textContent='Entrando na sua conta…';
     connect(()=>ensureAuth(()=>{ if(account)showMenu(); else renderEntry(); })); };
-  function googleSoon(target){ audio(); const r=socialLogin('google');
-    if(target==='account')$('accMsg').textContent=r.msg; else $('entryMsg').textContent=r.msg; }
-  $('btnGoogle').onclick=()=>googleSoon('entry');
-  $('btnGoogleAccount').onclick=()=>googleSoon('account');
+  let googlePollTimer=null;
+  function googleLogin(target){ audio();
+    const msgEl=target==='account'?$('accMsg'):$('entryMsg');
+    const base=SERVER.replace(/^ws:/,'http:').replace(/^wss:/,'https:').replace(/\/$/,'');
+    msgEl.textContent='Conectando com o Google…';
+    clearInterval(googlePollTimer);
+    fetch(base+'/auth/google/start',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({look:myLook})})
+      .then(r=>{ if(!r.ok)throw new Error('start '+r.status); return r.json(); })
+      .then(d=>{
+        if(!d||!d.ok||!d.url||!d.state)throw new Error('start invalido');
+        msgEl.textContent=GOOGLE_LOGIN_MSG;
+        const w=window.open(d.url,'_blank'); // no app, abre o navegador de verdade
+        if(!w)location.href=d.url;
+        const startedAt=Date.now();
+        googlePollTimer=setInterval(()=>{
+          if(Date.now()-startedAt>3*60*1000){ clearInterval(googlePollTimer);
+            msgEl.textContent='⚠ O login com Google demorou demais. Tenta de novo ou entra como convidado.'; return; }
+          fetch(base+'/auth/google/poll?state='+encodeURIComponent(d.state),{cache:'no-store'})
+            .then(r=>r.json()).then(res=>{
+              if(!res||res.pending)return;
+              clearInterval(googlePollTimer);
+              if(!res.ok||!res.token){ msgEl.textContent='⚠ '+((res&&res.error)||'O Google não confirmou o login. Tenta de novo ou entra como convidado.'); return; }
+              authToken=res.token; socketAuthed=false;
+              try{localStorage.setItem('orvexToken',res.token);}catch(e){}
+              msgEl.textContent='✅ Login com Google feito! Entrando…';
+              connect(()=>ensureAuth(()=>{ if(account)showMenu(); }));
+            }).catch(()=>{}); // sem rede num poll: proximo tenta de novo
+        },2000);
+      })
+      .catch(()=>{ msgEl.textContent='⚠ Não conectou no servidor pra entrar com Google. Confere a internet e tenta de novo, ou entra como convidado.'; });
+  }
+  $('btnGoogle').onclick=()=>googleLogin('entry');
+  $('btnGoogleAccount').onclick=()=>googleLogin('account');
   $('btnPlay').onclick=()=>{ audio(); try{localStorage.setItem('orvexName',playerName());}catch(e){}
     matchmaking=true; showSearching();
     connect(()=>ensureAuth(()=>{ if(phase==='searching')send({t:'queue',name:playerName(),mode:selMode,look:myLook,appVersion:APP_VERSION}); })); };
@@ -2220,6 +2265,9 @@ function init(){
     if(username.length<3){$('accMsg').textContent='⚠ Nome de usuário: pelo menos 3 letras.';return;}
     if(password.length<6){$('accMsg').textContent='⚠ Senha: pelo menos 6 caracteres.';return;}
     $('accMsg').textContent='Conectando…';
+    clearTimeout(authPendingTimer);
+    authPendingTimer=setTimeout(()=>{ if(phase==='account')
+      $('accMsg').textContent='⚠ Demorou pra responder. Confere a internet e tenta de novo.'; },10000);
     connect(()=>send({t:kind,username,password,look:myLook}));
   }
   $('btnRegister').onclick=()=>{audio();submitAuth('register');};
@@ -2243,6 +2291,7 @@ function init(){
   $('btnAgain').onclick=()=>{ if(matchmaking){ selMode=roomMode; showSearching(); send({t:'queue',name:playerName(),mode:roomMode,look:myLook,appVersion:APP_VERSION}); }
     else if(isHost){send({t:'start'});} else {showLobby();} };
   $('btnMenu').onclick=()=>{ send({t:'leave'}); if(ws)ws.close(); ws=null; clearAllPlayers(); showMenu(); };
+  try{ buildScene(); makeGun(); bindControls(); checkRotate(); loop(); }catch(e){}
 }
 addEventListener('DOMContentLoaded',init);
 </script>
