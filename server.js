@@ -10,6 +10,10 @@
 // Correcoes visuais (v1.8): arma em primeira pessoa compacta, tracante some
 // e para na parede/chao, respawn visivel; protocolo igual, MIN segue 1.4.
 // Mapa neutro (v1.9): sem areas azul/vermelha no nascimento; so cliente, protocolo igual.
+// Personagens urbanos (v2.0): estilo da referencia do usuario; so cliente, MIN segue 1.4.
+// Vida regenera (v2.0): apos 4s sem tomar dano, recupera ate 200 (servidor manda).
+// Armas (v2.0): rifle/sniper/faca + granada, dano/alcance/cadencia no servidor.
+// Folego (v2.0): correr gasta, recupera parado; velocidade validada aqui.
 'use strict';
 const http = require('http');
 const fs = require('fs');
@@ -19,7 +23,7 @@ const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 3000;
 const GOAL = parseInt(process.env.ORVEX_GOAL || '20', 10);       // eliminações pra vencer
-const MATCH_TIME = parseInt(process.env.ORVEX_TIME || '180', 10); // segundos
+const MATCH_TIME = parseInt(process.env.ORVEX_TIME || '600', 10); // 10 minutos por partida
 const MODES = { solo: 1, duo: 2, squad: 4 }; // jogadores por time em cada modo
 const QUEUE_WAIT_MS = parseInt(process.env.ORVEX_QUEUE_WAIT_MS || '12000', 10); // espera p/ começar com mínimo jogável
 const COUNTDOWN_MS = parseInt(process.env.ORVEX_COUNTDOWN_MS || '3000', 10);   // contagem ao achar partida
@@ -33,10 +37,10 @@ const COUNTDOWN_MS = parseInt(process.env.ORVEX_COUNTDOWN_MS || '3000', 10);   /
 // Quem abrir o jogo com versão antiga vê o aviso com botão ATUALIZAR.
 // (Também dá pra trocar sem mexer no código, pelas variáveis de ambiente
 //  ORVEX_LATEST_APP_VERSION / ORVEX_UPDATE_URL / ORVEX_UPDATE_NOTES.)
-const LATEST_APP_VERSION = process.env.ORVEX_LATEST_APP_VERSION || '1.9';
-const UPDATE_URL = process.env.ORVEX_UPDATE_URL || 'https://muse.ai/files/1519010587958974/3097329880606410/eor8z0dyxmkf8waz29k8nnci/ORVEX-v1.9.apk'; // <-- link do APK mais novo (preencher a cada entrega)
-const UPDATE_NOTES = process.env.ORVEX_UPDATE_NOTES || 'Novidades: mapa mais bonito e sem as áreas azul e vermelha no nascimento.';
-const MIN_APP_VERSION = process.env.ORVEX_MIN_APP_VERSION || '1.4'; // abaixo disso o aviso é mais forte (versão antiga demais); só subir quando a antiga quebrar
+const LATEST_APP_VERSION = process.env.ORVEX_LATEST_APP_VERSION || '2.0';
+const UPDATE_URL = process.env.ORVEX_UPDATE_URL || 'https://muse.ai/files/1519010587958974/1235455592394098/6v2086pidnp8mw1yrij0akil/ORVEX-v2.0.apk'; // <-- link do APK mais novo (preencher a cada entrega)
+const UPDATE_NOTES = process.env.ORVEX_UPDATE_NOTES || 'Novidades: personagens urbanos, vida 200 que recupera, mira na esquerda, sniper, faca, granada, corrida com fôlego, casas com laje, respawn aleatório e partidas de 10 minutos!';
+const MIN_APP_VERSION = process.env.ORVEX_MIN_APP_VERSION || '2.0'; // mapa novo: versao antiga atravessaria as casas, entao o aviso fica forte
 const MAP = 56;
 // Aparencia do personagem: listas fechadas (mesmos tamanhos do cliente), sem texto livre
 const LOOK_LIMITS = { hair: 6, hairColor: 6, outfit: 6, skin: 4 };
@@ -47,8 +51,20 @@ function sanitizeLook(l){
     hair: idx(l.hair, LOOK_LIMITS.hair), hairColor: idx(l.hairColor, LOOK_LIMITS.hairColor),
     outfit: idx(l.outfit, LOOK_LIMITS.outfit), skin: idx(l.skin, LOOK_LIMITS.skin) };
 }
-const FIRE_MS = 110;          // intervalo mínimo entre tiros
-const DMG_BODY = 34, DMG_HEAD = 60;
+const MAX_HP = 200;           // vida maxima (pedido do usuario)
+const WEAPONS = {             // dano balanceado pra 200 de vida
+  rifle:  { fireMs:110, dmgBody:40,  dmgHead:80,  mag:30, reloadMs:1300, range:130 },
+  sniper: { fireMs:950, dmgBody:150, dmgHead:300, mag:5,  reloadMs:2200, range:200 },
+  knife:  { fireMs:450, dmgBody:110, dmgHead:110, mag:0,  reloadMs:0,    range:2.8 },
+};
+const GRENADE = { count:2, fuseMs:1300, radius:7, maxDmg:140, minDmg:15, cooldownMs:800, speed:14 };
+const SPRINT = { maxStamina:100, drainPerSec:20, regenPerSec:15, regenDelayMs:800, speed:11.6, walkSpeed:8.4, exhaustedUntil:25 };
+const REGEN_DELAY_MS = parseInt(process.env.ORVEX_REGEN_DELAY_MS || '4000', 10); // sem dano por 4s comeca a recuperar
+const REGEN_PER_SEC = parseFloat(process.env.ORVEX_REGEN_PER_SEC || '30');      // vida por segundo recuperando
+function regenHp(hp, lastDamageAt, now, dtMs){ // pura, testavel
+  if(hp<=0||hp>=MAX_HP||now-lastDamageAt<REGEN_DELAY_MS) return hp;
+  return Math.min(MAX_HP, hp + REGEN_PER_SEC*dtMs/1000);
+}
 
 // ---------- Contas de jogador ----------
 // Persistência em arquivo JSON com escrita atômica (tmp + rename). No Railway trial
@@ -116,15 +132,139 @@ function noteLoginFail(key) {
   loginFails.set(key, rec);
 }
 
-// Caixas de cobertura (mesmas do cliente) pra validar tiro através de parede
-const COLLIDERS = [
-  [0,0,10,10,6],[-20,-20,12,9,7],[20,20,12,9,7],[20,-20,12,9,7],[-20,20,12,9,7],
-  [-34,0,8,14,5],[34,0,8,14,5],[0,-34,14,8,5],[0,34,14,8,5],
-  [-13,-34,6,6,3.4],[13,34,6,6,3.4],[13,-34,6,6,3.4],[-13,34,6,6,3.4],
-  [-38,-38,7,7,4],[38,38,7,7,4],[38,-38,7,7,4],[-38,38,7,7,4],
-  [-9,-13,4,4,2.2],[9,13,4,4,2.2],[9,-13,4,4,2.2],[-9,13,4,4,2.2],
-  [-26,14,5,5,2.6],[26,-14,5,5,2.6],[26,14,5,5,2.6],[-26,-14,5,5,2.6]
-].map(c => ({ minX: c[0]-c[2]/2, maxX: c[0]+c[2]/2, minZ: c[1]-c[3]/2, maxZ: c[1]+c[3]/2, h: c[4] }));
+/*__MAP_LOGIC_START__*/
+/* Mapa v2.0: casas que da pra entrar (porta, interior), algumas de dois
+   andares com laje acessivel por rampas internas, barreiras e muros.
+   Simetrico pros dois times. Mesma funcao no cliente e no servidor:
+   caixas {x,z,w,d,h,y0,kind} (h=topo, y0=base) e rampas {x,z,w,d,axis,dir,h0,h1}. */
+function buildMapData(){
+  const boxes=[],ramps=[];
+  const B=(x,z,w,d,h,y0,kind,color)=>boxes.push({x,z,w,d,h,y0:y0||0,kind:kind||'wall',color:color||0});
+  const R=(x,z,w,d,axis,dir,h0,h1)=>ramps.push({x,z,w,d,axis,dir,h0,h1});
+  // muros da borda
+  B(0,-57,116,2,5,0,'border');B(0,57,116,2,5,0,'border');
+  B(-57,0,2,116,5,0,'border');B(57,0,2,116,5,0,'border');
+  // casa: porta virada pro centro do mapa, janelas nas laterais, interior livre
+  function house(cx,cz,twoStory,color){
+    const sx=cx<0?-1:1,sz=cz<0?-1:1,W=12,D=9,T=.5;
+    const H=twoStory?6.4:3.4, frontZ=cz-sz*(D/2-T/2), backZ=cz+sz*(D/2-T/2);
+    const doorX=cx-2.2*sx, doorW=1.9;
+    // parede da frente com vao da porta + verga por cima
+    const leftW=(doorX-doorW/2)-(cx-W/2), rightW=(cx+W/2)-(doorX+doorW/2);
+    B(cx-W/2+leftW/2,frontZ,leftW,T,H,0,'wall',color);
+    B(cx+W/2-rightW/2,frontZ,rightW,T,H,0,'wall',color);
+    B(doorX,frontZ,doorW,T,H,2.45,'wall',color);
+    B(cx,backZ,W,T,H,0,'wall',color); // parede dos fundos
+    // laterais com janela (peitoril + parte de cima + pilares)
+    [-1,1].forEach(side=>{
+      const x=cx+side*(W/2-T/2);
+      B(x,cz,T,D,1.0,0,'wall',color);
+      B(x,cz,T,D,H,2.3,'wall',color);
+      B(x,cz-sz*3.4,T,1.6,2.3,1.0,'wall',color);
+      B(x,cz+sz*3.4,T,1.6,2.3,1.0,'wall',color);
+    });
+    if(!twoStory){
+      // laje plana + rampa externa lateral pra subir no telhado
+      B(cx,cz,W+.4,D+.4,3.65,3.4,'roof',0x5f6670);
+      B(cx,frontZ,W+.4,T,4.35,3.65,'parapet',color);
+      B(cx,backZ,W+.4,T,4.35,3.65,'parapet',color);
+      B(cx-(W/2-T/2),cz,T,D,4.35,3.65,'parapet',color);
+      const rx=cx+sx*(W/2+1.6);
+      R(rx,cz,2.4,10,'z',sz,0,3.65); // sobe em direcao aos fundos ate a laje
+      B(rx,cz+sz*5.6,2.4,1.6,3.65,0,'platform',0x8a8f98);
+      return;
+    }
+    // dois andares: piso superior na metade dos fundos, rampa interna ate ele,
+    // segunda rampa ate a laje (abertura no teto sobre a rampa)
+    B(cx,cz+sz*2.1,W-1,4.4,3.25,3.0,'floor',0x9a7b5a);
+    R(cx+3.6*sx,cz,2.2,7.6,'z',sz,0,3.25);            // terreo -> 2o andar
+    R(cx-3.6*sx,cz,2.2,7.6,'z',-sz,3.25,6.55);        // 2o andar -> laje
+    B(cx+2.6*sx,cz,6.6,D+.4,6.8,6.55,'roof',0x5f6670); // laje (lado sem abertura)
+    B(cx-4.9*sx,cz+sz*2.6,2.6,4.2,6.8,6.55,'roof',0x5f6670);
+    // mureta da laje com abertura onde a rampa chega
+    B(cx,frontZ,W+.4,T,7.5,6.8,'parapet',color);
+    B(cx,backZ,W+.4,T,7.5,6.8,'parapet',color);
+    B(cx+sx*(W/2-T/2),cz,T,D,7.5,6.8,'parapet',color);
+    B(cx-sx*(W/2-T/2),cz+sz*2.4,T,4.4,7.5,6.8,'parapet',color);
+    // movel simples dentro (mesa/balcao de cobertura)
+    B(cx+1.5*sx,cz+sz*2.6,2.6,1.1,1.05,0,'crate',0x8a6a4a);
+  }
+  house(-20,-20,true,0xb08968); house(20,20,true,0xb08968);   // diagonal: dois andares + laje
+  house(20,-20,false,0xa8836a); house(-20,20,false,0xa8836a); // diagonal: um andar + laje por rampa
+  // casa central de um andar, duas portas (frente e fundos), laje por rampa
+  (function(){
+    const cx=0,cz=0,W=10,D=10,T=.5,H=3.4,color=0xc0a080;
+    [-1,1].forEach(sz=>{
+      const z=cz+sz*(D/2-T/2),doorX=sz*2;
+      const leftW=(doorX-.95)-(cx-W/2),rightW=(cx+W/2)-(doorX+.95);
+      B(cx-W/2+leftW/2,z,leftW,T,H,0,'wall',color);
+      B(cx+W/2-rightW/2,z,rightW,T,H,0,'wall',color);
+      B(doorX,z,1.9,T,H,2.45,'wall',color);
+    });
+    [-1,1].forEach(side=>{
+      const x=cx+side*(W/2-T/2);
+      B(x,cz,T,D,1.0,0,'wall',color); B(x,cz,T,D,H,2.3,'wall',color);
+      B(x,cz-3.6,T,1.8,2.3,1.0,'wall',color); B(x,cz+3.6,T,1.8,2.3,1.0,'wall',color);
+    });
+    B(cx,cz,W+.4,D+.4,3.65,3.4,'roof',0x5f6670);
+    B(cx,cz-(D/2-T/2),W+.4,T,4.35,3.65,'parapet',color);
+    B(cx,cz+(D/2-T/2),W+.4,T,4.35,3.65,'parapet',color);
+    R(cx+W/2+1.6,cz,2.4,11,'z',1,0,3.65);
+    B(cx+W/2+1.6,cz+6.1,2.4,1.6,3.65,0,'platform',0x8a8f98);
+    B(cx-2,cz,2.4,1.1,1.05,0,'crate',0x8a6a4a);
+  })();
+  // barreiras, muros baixos e caixas de cobertura (simetricos)
+  const spots=[
+    [-34,0,8,14,5],[34,0,8,14,5],[0,-34,14,8,5],[0,34,14,8,5],
+    [-13,-34,6,6,3.4],[13,34,6,6,3.4],[13,-34,6,6,3.4],[-13,34,6,6,3.4],
+    [-38,-38,7,7,4],[38,38,7,7,4],[38,-38,7,7,4],[-38,38,7,7,4],
+    [-9,-13,4,4,2.2],[9,13,4,4,2.2],[9,-13,4,4,2.2],[-9,13,4,4,2.2],
+    [-26,14,5,5,2.6],[26,-14,5,5,2.6],[26,14,5,5,2.6],[-26,-14,5,5,2.6],
+    [-16,0,1.2,10,2.4],[16,0,1.2,10,2.4],[0,-16,10,1.2,2.4],[0,16,10,1.2,2.4],
+    [-44,-8,6,1.2,2.2],[44,8,6,1.2,2.2],[-44,8,1.2,6,2.2],[44,-8,1.2,6,2.2],
+    [-14,-44,6,1.2,2.2],[14,44,6,1.2,2.2],[14,-44,1.2,6,2.2],[-14,44,1.2,6,2.2]
+  ];
+  spots.forEach(s=>B(s[0],s[1],s[2],s[3],s[4],0,s[4]>=5?'building':'crate',s[4]>=5?0x7f8c99:0xd9a441));
+  [[-46,-14],[46,14],[-46,26],[46,-26],[-16,-46],[16,46]].forEach(p=>
+    B(p[0],p[1],1,1,3,0,'tree',0x6b4a2b));
+  return {boxes,ramps};
+}
+function groundHeightAt(data,x,z,curY){ // chao sob o jogador: laje/piso/rampa ou 0
+  let g=0;
+  for(const b of data.boxes){
+    if(b.kind!=='roof'&&b.kind!=='floor'&&b.kind!=='platform')continue;
+    if(x>b.x-b.w/2&&x<b.x+b.w/2&&z>b.z-b.d/2&&z<b.z+b.d/2&&b.h<=curY+.65&&b.h>g)g=b.h;
+  }
+  for(const r of data.ramps){
+    if(x>r.x-r.w/2&&x<r.x+r.w/2&&z>r.z-r.d/2&&z<r.z+r.d/2){
+      const t=r.axis==='z'?(z-(r.z-r.d/2))/r.d:(x-(r.x-r.w/2))/r.w;
+      const h=r.dir>0?r.h0+(r.h1-r.h0)*t:r.h1-(r.h1-r.h0)*t;
+      if(h<=curY+.65&&h>g)g=h;
+    }
+  }
+  return g;
+}
+function collideBoxes(data,pos,r){ // empurra pra fora das paredes (sem atravessar)
+  for(const b of data.boxes){
+    if(pos.y>=b.h-.01)continue;                 // em cima da caixa/laje
+    if(pos.y+1.65<=(b.y0||0))continue;          // embaixo da laje/piso
+    const minX=b.x-b.w/2,maxX=b.x+b.w/2,minZ=b.z-b.d/2,maxZ=b.z+b.d/2;
+    const nx=Math.max(minX,Math.min(maxX,pos.x)),nz=Math.max(minZ,Math.min(maxZ,pos.z));
+    const dx=pos.x-nx,dz=pos.z-nz,d2=dx*dx+dz*dz;
+    if(d2<r*r){
+      if(d2<1e-6){ // centro dentro da caixa: sai pelo lado mais perto
+        const dl=pos.x-minX,dr=maxX-pos.x,dn=pos.z-minZ,df=maxZ-pos.z,m=Math.min(dl,dr,dn,df);
+        if(m===dl)pos.x=minX-r;else if(m===dr)pos.x=maxX+r;else if(m===dn)pos.z=minZ-r;else pos.z=maxZ+r;
+        continue;
+      }
+      const d=Math.sqrt(d2); pos.x=nx+dx/d*r; pos.z=nz+dz/d*r;
+    }
+  }
+}
+/*__MAP_LOGIC_END__*/
+
+const MAP_DATA=buildMapData();
+const COLLIDERS=MAP_DATA.boxes.map(b=>({minX:b.x-b.w/2,maxX:b.x+b.w/2,minZ:b.z-b.d/2,maxZ:b.z+b.d/2,h:b.h,y0:b.y0||0}));
 
 const server = http.createServer((req, res) => {
   if (req.url === '/' || req.url === '/index.html') {
@@ -140,7 +280,7 @@ const server = http.createServer((req, res) => {
       minApp: MIN_APP_VERSION, updateUrl: UPDATE_URL, notes: UPDATE_NOTES }));
   } else if (req.url === '/health') {
     res.writeHead(200, {'Content-Type':'application/json'});
-    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '1.9', latestApp: LATEST_APP_VERSION,
+    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '2.0', latestApp: LATEST_APP_VERSION,
       rooms: rooms.size,
       accounts: Object.keys(db.accounts).length,
       queues: Object.fromEntries(Object.entries(queues).map(([m,q])=>[m,q.length])) }));
@@ -155,6 +295,20 @@ function makeCode(){
   const chars='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   let code; do { code=''; for(let i=0;i<4;i++) code+=chars[Math.floor(Math.random()*chars.length)]; } while(rooms.has(code));
   return code;
+}
+const RESPAWN_POINTS=[[0,48],[0,-48],[48,0],[-48,0],[44,44],[-44,-44],[44,-44],[-44,44],
+  [-30,44],[30,-44],[30,44],[-30,-44],[44,20],[-44,-20],[-44,20],[44,-20],
+  [0,24],[0,-24],[24,0],[-24,0]];
+function pickRespawn(room,player){ // ponto aleatorio, longe de inimigos, fora de parede
+  const enemies=[...room.players.values()].filter(p=>p.alive&&p.team!==player.team&&p.id!==player.id);
+  const pts=[...RESPAWN_POINTS].sort(()=>Math.random()-.5);
+  let best=null,bestDist=-1;
+  for(const pt of pts){
+    const d=enemies.length?Math.min(...enemies.map(e=>Math.hypot(e.x-pt[0],e.z-pt[1]))):999;
+    if(d>=18)return {x:pt[0],z:pt[1]};
+    if(d>bestDist){bestDist=d;best=pt;}
+  }
+  return {x:best[0],z:best[1]};
 }
 function spawnFor(team, idx){
   const z = team==='blue' ? MAP-8 : -MAP+8;
@@ -187,7 +341,7 @@ function startMatch(room){
   const idx={blue:0,red:0};
   for(const p of room.players.values()){
     const s=spawnFor(p.team, idx[p.team]++);
-    p.x=s.x;p.y=0;p.z=s.z;p.yaw=s.yaw;p.hp=100;p.alive=true;p.respawnAt=0;
+    p.x=s.x;p.y=0;p.z=s.z;p.yaw=s.yaw;p.hp=MAX_HP;p.alive=true;p.respawnAt=0;p.lastDamageAt=0;resetLoadout(p);
     p.matchKills=0; p.matchDeaths=0;
   }
   broadcast(room,{t:'begin',goal:GOAL,scores:room.scores,timeLeft:MATCH_TIME,players:publicPlayers(room)});
@@ -245,7 +399,7 @@ function formMatch(mode, entries){
     player.room=room;
     const sp=spawnFor(player.team, Math.floor(i/2));
     player.x=sp.x; player.y=0; player.z=sp.z; player.yaw=sp.yaw;
-    player.hp=100; player.alive=true; player.respawnAt=0;
+    player.hp=MAX_HP; player.alive=true; player.respawnAt=0; player.lastDamageAt=0; resetLoadout(player);
     room.players.set(player.id,player);
   });
   for(const p of room.players.values()){
@@ -304,7 +458,7 @@ function rayEnd(o,d,maxDist){ // fim do tracante: para na parede/chao/borda, nao
   for(let t=1;t<max;t+=.75){
     const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t;
     if(y<0||Math.abs(x)>MAP||Math.abs(z)>MAP)return t;
-    for(const c of COLLIDERS) if(x>c.minX&&x<c.maxX&&z>c.minZ&&z<c.maxZ&&y<c.h)return t;
+    for(const c of COLLIDERS) if(x>c.minX&&x<c.maxX&&z>c.minZ&&z<c.maxZ&&y<c.h&&y>(c.y0||0))return t;
   }
   return max;
 }
@@ -312,7 +466,7 @@ function lineBlocked(a,b){
   const steps=28;
   for(let i=1;i<steps;i++){
     const t=i/steps,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,z=a.z+(b.z-a.z)*t;
-    for(const c of COLLIDERS) if(x>c.minX&&x<c.maxX&&z>c.minZ&&z<c.maxZ&&y<c.h) return true;
+    for(const c of COLLIDERS) if(x>c.minX&&x<c.maxX&&z>c.minZ&&z<c.maxZ&&y<c.h&&y>(c.y0||0)) return true;
   }
   return false;
 }
@@ -324,9 +478,66 @@ function raySphere(o,d,c,r){
   const t=-b-Math.sqrt(disc);
   return t>0.5?t:null;
 }
-function handleShoot(room, shooter, m){
+function resetLoadout(p){ p.weapon='rifle'; p.ammo={rifle:WEAPONS.rifle.mag,sniper:WEAPONS.sniper.mag};
+  p.reloadingUntil=0; p.grenades=GRENADE.count; p.stamina=SPRINT.maxStamina; p.sprinting=false; p.exhausted=false; }
+function applyDamage(room, victim, dmg, attacker, now){
+  if(!victim.alive||dmg<=0) return false;
+  victim.hp-=dmg; victim.lastDamageAt=now;
+  if(victim.hp<=0){
+    victim.hp=0; victim.alive=false; victim.respawnAt=now+3000;
+    if(attacker&&attacker.team!==victim.team){ room.scores[attacker.team]++; attacker.matchKills=(attacker.matchKills|0)+1; }
+    victim.matchDeaths=(victim.matchDeaths|0)+1;
+    return true;
+  }
+  return false;
+}
+function grenadeDamage(dist){ // dano em area: cai com a distancia
+  if(dist>=GRENADE.radius) return 0;
+  return Math.round(GRENADE.minDmg+(GRENADE.maxDmg-GRENADE.minDmg)*(1-dist/GRENADE.radius));
+}
+function handleGrenade(room, thrower, m){
   const now=Date.now();
-  if(room.phase!=='playing'||!shooter.alive||now-shooter.lastShot<FIRE_MS)return;
+  if(room.phase!=='playing'||!thrower.alive||thrower.grenades<=0||now-thrower.lastGrenadeAt<GRENADE.cooldownMs)return;
+  const o={x:+m.ox||0,y:+m.oy||0,z:+m.oz||0};
+  let d={x:+m.dx||0,y:+m.dy||0,z:+m.dz||0};
+  const len=Math.hypot(d.x,d.y,d.z); if(!len)return;
+  d={x:d.x/len,y:d.y/len,z:d.z/len};
+  if(Math.hypot(o.x-thrower.x,o.z-thrower.z)>3||Math.abs(o.y-(thrower.y+1.62))>2.5)return;
+  thrower.grenades--; thrower.lastGrenadeAt=now;
+  const g={id:nextGrenadeId++,owner:thrower.id,team:thrower.team,
+    x:o.x+d.x*.6,y:o.y+d.y*.6,z:o.z+d.z*.6,
+    vx:d.x*GRENADE.speed,vy:d.y*GRENADE.speed+3.2,vz:d.z*GRENADE.speed,
+    explodeAt:now+GRENADE.fuseMs};
+  room.grenades=room.grenades||[]; room.grenades.push(g);
+  broadcast(room,{t:'grenade',id:g.id,from:thrower.id,x:+g.x.toFixed(2),y:+g.y.toFixed(2),z:+g.z.toFixed(2),
+    vx:+g.vx.toFixed(2),vy:+g.vy.toFixed(2),vz:+g.vz.toFixed(2),fuseMs:GRENADE.fuseMs,left:thrower.grenades});
+}
+function explodeGrenade(room,g,now){
+  const hits=[];
+  for(const p of room.players.values()){
+    if(!p.alive)continue;
+    const dist=Math.hypot(p.x-g.x,(p.y+1.0)-g.y,p.z-g.z);
+    let dmg=grenadeDamage(dist);
+    if(!dmg)continue;
+    if(p.team===g.team&&p.id!==g.owner)continue;      // nao machuca o proprio time
+    if(p.id===g.owner)dmg=Math.round(dmg*.3);          // machuca pouco quem jogou
+    if(lineBlocked({x:g.x,y:g.y,z:g.z},{x:p.x,y:p.y+1.0,z:p.z}))continue; // parede protege
+    const killed=applyDamage(room,p,dmg,room.players.get(g.owner),now);
+    hits.push({id:p.id,dmg,killed});
+  }
+  broadcast(room,{t:'explosion',id:g.id,from:g.owner,x:+g.x.toFixed(2),y:+g.y.toFixed(2),z:+g.z.toFixed(2),hits,scores:room.scores});
+  if(room.scores.blue>=GOAL||room.scores.red>=GOAL)endMatch(room);
+}
+let nextGrenadeId=1;
+function handleShoot(room,shooter,m){
+  const now=Date.now();
+  const W=WEAPONS[shooter.weapon]||WEAPONS.rifle;
+  if(room.phase!=='playing'||!shooter.alive||now-shooter.lastShot<W.fireMs)return;
+  if(shooter.weapon!=='knife'){
+    if(now<shooter.reloadingUntil)return;
+    if(shooter.ammo[shooter.weapon]<=0)return;
+    shooter.ammo[shooter.weapon]--;
+  }
   shooter.lastShot=now;
   const o={x:+m.ox||0,y:+m.oy||0,z:+m.oz||0};
   let d={x:+m.dx||0,y:+m.dy||0,z:+m.dz||0};
@@ -342,25 +553,19 @@ function handleShoot(room, shooter, m){
     let t=null,head=false;
     if(tHead!==null&&(tBody===null||tHead<tBody)){t=tHead;head=true;}
     else if(tBody!==null){t=tBody;}
-    if(t!==null&&t<130&&(!best||t<best.t))best={p,t,head};
+    if(t!==null&&t<W.range&&(!best||t<best.t))best={p,t,head};
   }
   let hitId=null,killedId=null,headshot=false;
-  const endDist=rayEnd(o,d,80); let ex=o.x+d.x*endDist,ey=o.y+d.y*endDist,ez=o.z+d.z*endDist;
+  const endDist=shooter.weapon==='knife'?W.range:rayEnd(o,d,80); let ex=o.x+d.x*endDist,ey=o.y+d.y*endDist,ez=o.z+d.z*endDist;
   if(best){
     const hitPoint={x:o.x+d.x*best.t,y:o.y+d.y*best.t,z:o.z+d.z*best.t};
     if(!lineBlocked(o,hitPoint)){
       hitId=best.p.id; headshot=best.head;
       ex=hitPoint.x;ey=hitPoint.y;ez=hitPoint.z;
-      best.p.hp-=best.head?DMG_HEAD:DMG_BODY;
-      if(best.p.hp<=0){
-        best.p.hp=0; best.p.alive=false; best.p.respawnAt=now+3000;
-        killedId=best.p.id; room.scores[shooter.team]++;
-        shooter.matchKills=(shooter.matchKills|0)+1;
-        best.p.matchDeaths=(best.p.matchDeaths|0)+1;
-      }
+      if(applyDamage(room,best.p,best.head?W.dmgHead:W.dmgBody,shooter,now))killedId=best.p.id;
     }
   }
-  broadcast(room,{t:'shot',from:shooter.id,hitId,killedId,headshot,scores:room.scores,
+  broadcast(room,{t:'shot',from:shooter.id,weapon:shooter.weapon,hitId,killedId,headshot,scores:room.scores,
     ex:+ex.toFixed(1),ey:+ey.toFixed(1),ez:+ez.toFixed(1)});
   if(room.scores.blue>=GOAL||room.scores.red>=GOAL)endMatch(room);
 }
@@ -368,7 +573,7 @@ function handleShoot(room, shooter, m){
 const wss=new WebSocketServer({server});
 wss.on('connection',(ws,req)=>{
   const ip=String((req.headers['x-forwarded-for']||'').split(',')[0].trim()||req.socket.remoteAddress||'?');
-  const player={id:nextId++,ws,look:sanitizeLook(null),name:'Jogador',team:'blue',x:0,y:0,z:0,yaw:0,pitch:0,hp:100,alive:true,lastShot:0,respawnAt:0,room:null,queueMode:null,queueSince:0,account:null,matchKills:0,matchDeaths:0};
+  const player={id:nextId++,ws,look:sanitizeLook(null),name:'Jogador',team:'blue',x:0,y:0,z:0,yaw:0,pitch:0,hp:MAX_HP,alive:true,lastShot:0,respawnAt:0,lastDamageAt:0,weapon:'rifle',ammo:{rifle:30,sniper:5},reloadingUntil:0,grenades:GRENADE.count,lastGrenadeAt:0,stamina:SPRINT.maxStamina,sprinting:false,exhausted:false,lastSprintAt:0,lastStateAt:0,room:null,queueMode:null,queueSince:0,account:null,matchKills:0,matchDeaths:0};
   const send=o=>{if(ws.readyState===1)ws.send(JSON.stringify(o));};
   function bindAccount(acc){
     player.account=acc; player.name=acc.username; player.look=sanitizeLook(acc.look);
@@ -474,12 +679,39 @@ wss.on('connection',(ws,req)=>{
       if(b<1||r<1)return send({t:'err',msg:'Precisa de pelo menos 1 jogador em cada time.'});
       startMatch(room);
     }
+    else if(m.t==='weapon'){
+      if(WEAPONS[m.weapon]){ player.weapon=m.weapon; player.reloadingUntil=0; }
+    }
+    else if(m.t==='reload'){
+      const W=WEAPONS[player.weapon];
+      if(W&&W.mag&&player.ammo[player.weapon]<W.mag)player.reloadingUntil=Date.now()+W.reloadMs;
+    }
+    else if(m.t==='grenade'){
+      if(player.room)handleGrenade(player.room,player,m);
+    }
     else if(m.t==='state'){
       const room=player.room; if(!room||room.phase!=='playing'||!player.alive)return;
-      const nx=clamp(+m.x||0,-MAP,MAP),nz=clamp(+m.z||0,-MAP,MAP),ny=clamp(+m.y||0,0,6);
-      // limita velocidade (anti-teleporte básico)
+      const now=Date.now();
+      const nx=clamp(+m.x||0,-MAP,MAP),nz=clamp(+m.z||0,-MAP,MAP),ny=clamp(+m.y||0,0,10); // laje do 2o andar + pulo
+      // folego e velocidade validados no servidor
+      const dtMs=player.lastStateAt?Math.min(500,now-player.lastStateAt):66;
+      player.lastStateAt=now;
+      const wantSprint=!!m.sprint&&!player.exhausted&&player.stamina>0;
       const dist=Math.hypot(nx-player.x,nz-player.z);
-      if(dist<4){player.x=nx;player.z=nz;}
+      const maxSpeed=wantSprint?SPRINT.speed:SPRINT.walkSpeed;
+      const maxDist=maxSpeed*dtMs/1000+.45; // folga pra rede
+      if(dist<=maxDist){player.x=nx;player.z=nz;}
+      else if(dist>0){ player.x+=(nx-player.x)/dist*maxDist; player.z+=(nz-player.z)/dist*maxDist; }
+      const moved=Math.min(dist,maxDist);
+      player.sprinting=wantSprint&&moved>.05;
+      if(player.sprinting){
+        player.stamina=Math.max(0,player.stamina-SPRINT.drainPerSec*dtMs/1000);
+        player.lastSprintAt=now;
+        if(player.stamina<=0){player.exhausted=true;player.sprinting=false;}
+      }else if(now-(player.lastSprintAt||0)>=SPRINT.regenDelayMs){
+        player.stamina=Math.min(SPRINT.maxStamina,player.stamina+SPRINT.regenPerSec*dtMs/1000);
+        if(player.exhausted&&player.stamina>=SPRINT.exhaustedUntil)player.exhausted=false;
+      }
       player.y=ny; player.yaw=+m.yaw||0; player.pitch=+m.pitch||0;
     }
     else if(m.t==='shoot'){
@@ -505,21 +737,31 @@ wss.on('connection',(ws,req)=>{
   ws.on('error',()=>{});
 });
 
-// loop do servidor: snapshots, respawn, fim por tempo
+// loop do servidor: snapshots, respawn, regeneracao de vida, fim por tempo
+let lastTickAt=Date.now();
 setInterval(()=>{
-  const now=Date.now();
+  const now=Date.now(), dtMs=Math.min(250,now-lastTickAt); lastTickAt=now;
   for(const mode of Object.keys(queues)) if(queues[mode].length) tryMatch(mode);
   for(const room of rooms.values()){
     if(room.phase!=='playing')continue;
     for(const p of room.players.values()){
       if(!p.alive&&p.respawnAt&&now>=p.respawnAt){
-        const s=spawnFor(p.team,Math.floor(Math.random()*4));
-        p.x=s.x;p.y=0;p.z=s.z;p.yaw=s.yaw;p.hp=100;p.alive=true;p.respawnAt=0;
+        const s=pickRespawn(room,p); // renasce em lugar aleatorio e seguro
+        p.x=s.x;p.y=0;p.z=s.z;p.yaw=Math.atan2(s.x,s.z);p.hp=MAX_HP;p.alive=true;p.respawnAt=0;p.lastDamageAt=0;resetLoadout(p);
+      }
+      if(p.alive&&p.hp<MAX_HP) p.hp=regenHp(p.hp,p.lastDamageAt||0,now,dtMs); // vida volta sozinha sem tomar dano
+      if(p.reloadingUntil&&now>=p.reloadingUntil){ const W=WEAPONS[p.weapon]; if(W&&W.mag)p.ammo[p.weapon]=W.mag; p.reloadingUntil=0; }
+    }
+    if(room.grenades&&room.grenades.length){
+      for(const g of [...room.grenades]){
+        g.vy-=18*dtMs/1000; g.x+=g.vx*dtMs/1000; g.y+=g.vy*dtMs/1000; g.z+=g.vz*dtMs/1000;
+        if(g.y<.15){g.y=.15;g.vy*=-.35;g.vx*=.7;g.vz*=.7;} // quica no chao
+        if(now>=g.explodeAt){ room.grenades.splice(room.grenades.indexOf(g),1); explodeGrenade(room,g,now); }
       }
     }
     const timeLeft=Math.max(0,(room.endsAt-now)/1000);
     broadcast(room,{t:'snap',scores:room.scores,timeLeft:+timeLeft.toFixed(1),
-      players:[...room.players.values()].map(p=>({id:p.id,name:p.name,team:p.team,look:p.look,x:+p.x.toFixed(2),y:+p.y.toFixed(2),z:+p.z.toFixed(2),yaw:+p.yaw.toFixed(3),hp:p.hp,alive:p.alive}))}); // nome/time/aparencia no snap: entrada tardia nunca fica invisivel
+      players:[...room.players.values()].map(p=>({id:p.id,name:p.name,team:p.team,look:p.look,x:+p.x.toFixed(2),y:+p.y.toFixed(2),z:+p.z.toFixed(2),yaw:+p.yaw.toFixed(3),hp:+p.hp.toFixed(1),alive:p.alive,regen:p.alive&&p.hp<MAX_HP&&now-(p.lastDamageAt||0)>=REGEN_DELAY_MS,weapon:p.weapon,grenades:p.grenades,stamina:Math.round(p.stamina),exhausted:p.exhausted}))}); // nome/time/aparencia no snap: entrada tardia nunca fica invisivel
     if(timeLeft<=0)endMatch(room);
   }
 },66);
