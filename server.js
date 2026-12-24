@@ -17,6 +17,9 @@
 // Aviso definitivo (v2.3): causa era CORS (app em file://, /version sem
 // Access-Control-Allow-Origin, fetch falhava calado). Correcao: CORS no
 // /version e /health + versao enviada pelo WebSocket ao conectar.
+// Aviso visivel (v2.4): cartao e chip de atualizacao bem maiores no cliente.
+// Mapa novo + HUD novo + agachar/deitar (v2.4): Deserto Dourado alterna com a Vila Verde;
+// cliente antigo (sem appVersion>=2.4) joga na Vila pra nao dessincronizar.
 // Vida regenera (v2.0): apos 4s sem tomar dano, recupera ate 200 (servidor manda).
 // Armas (v2.0): rifle/sniper/faca + granada, dano/alcance/cadencia no servidor.
 // Folego (v2.0): correr gasta, recupera parado; velocidade validada aqui.
@@ -43,9 +46,9 @@ const COUNTDOWN_MS = parseInt(process.env.ORVEX_COUNTDOWN_MS || '3000', 10);   /
 // Quem abrir o jogo com versão antiga vê o aviso com botão ATUALIZAR.
 // (Também dá pra trocar sem mexer no código, pelas variáveis de ambiente
 //  ORVEX_LATEST_APP_VERSION / ORVEX_UPDATE_URL / ORVEX_UPDATE_NOTES.)
-const LATEST_APP_VERSION = process.env.ORVEX_LATEST_APP_VERSION || '2.3';
-const UPDATE_URL = process.env.ORVEX_UPDATE_URL || 'https://muse.ai/files/1519010587958974/3377819395746592/vqi5hei6gp11ugnnapn3izqw/ORVEX-v2.3.apk'; // <-- link do APK mais novo (preencher a cada entrega)
-const UPDATE_NOTES = process.env.ORVEX_UPDATE_NOTES || 'Novidades: correção definitiva do aviso de atualização dentro do jogo!';
+const LATEST_APP_VERSION = process.env.ORVEX_LATEST_APP_VERSION || '2.4';
+const UPDATE_URL = process.env.ORVEX_UPDATE_URL || 'https://muse.ai/files/1519010587958974/976062062109594/zlklresglese6randwje1leu/ORVEX-v2.4.apk'; // <-- link do APK mais novo (preencher a cada entrega)
+const UPDATE_NOTES = process.env.ORVEX_UPDATE_NOTES || 'Novidades: mapa novo Deserto Dourado, HUD novo, agachar/deitar, boneco mais realista e aviso de atualização maior e mais visível!';
 const MIN_APP_VERSION = process.env.ORVEX_MIN_APP_VERSION || '2.0'; // mapa novo: versao antiga atravessaria as casas, entao o aviso fica forte
 const MAP = 56;
 // Aparencia do personagem: listas fechadas (mesmos tamanhos do cliente), sem texto livre
@@ -65,6 +68,18 @@ const WEAPONS = {             // dano balanceado pra 200 de vida
 };
 const GRENADE = { count:2, fuseMs:1300, radius:7, maxDmg:140, minDmg:15, cooldownMs:800, speed:14 };
 const SPRINT = { maxStamina:100, drainPerSec:20, regenPerSec:15, regenDelayMs:800, speed:11.6, walkSpeed:8.4, exhaustedUntil:25 };
+/*__POSTURE_LOGIC_START__*/
+/* Posturas (v2.4): em pe / agachado / deitado. Mesma tabela no cliente e
+   no servidor: olho (camera e origem do tiro), alvo (cabeca/corpo) e
+   velocidade maxima andam juntos, entao agachar/deitar protege de verdade
+   atras de muro baixo e o servidor barra quem tentar correr deitado. */
+const POSTURES={
+  stand:{eye:1.62,headY:1.82,bodyY:1.00,headR:.42,bodyR:.72,speed:8.2,label:'EM PÉ'},
+  crouch:{eye:1.05,headY:1.18,bodyY:.68,headR:.38,bodyR:.58,speed:4.2,label:'AGACHADO'},
+  prone:{eye:.48,headY:.42,bodyY:.30,headR:.34,bodyR:.48,speed:1.6,label:'DEITADO'}};
+function sanitizePosture(p){ return POSTURES[p]?p:'stand'; }
+function postureInfo(p){ return POSTURES[sanitizePosture(p)]; }
+/*__POSTURE_LOGIC_END__*/
 const REGEN_DELAY_MS = parseInt(process.env.ORVEX_REGEN_DELAY_MS || '4000', 10); // sem dano por 4s comeca a recuperar
 const REGEN_PER_SEC = parseFloat(process.env.ORVEX_REGEN_PER_SEC || '30');      // vida por segundo recuperando
 function regenHp(hp, lastDamageAt, now, dtMs){ // pura, testavel
@@ -139,11 +154,15 @@ function noteLoginFail(key) {
 }
 
 /*__MAP_LOGIC_START__*/
-/* Mapa v2.0: casas que da pra entrar (porta, interior), algumas de dois
-   andares com laje acessivel por rampas internas, barreiras e muros.
-   Simetrico pros dois times. Mesma funcao no cliente e no servidor:
-   caixas {x,z,w,d,h,y0,kind} (h=topo, y0=base) e rampas {x,z,w,d,axis,dir,h0,h1}. */
-function buildMapData(){
+/* Mapas v2.4: Vila Verde (v2.0) e Deserto Dourado (novo), layouts e
+   visuais diferentes, casas que da pra entrar, algumas de dois andares
+   com laje por rampas, barreiras/muros e respawns proprios. Simetricos
+   pros dois times. Mesma funcao no cliente e no servidor:
+   caixas {x,z,w,d,h,y0,kind} (h=topo, y0=base), rampas e respawns. */
+const MAP_LIST=[{id:'vila',name:'🏡 Vila Verde'},{id:'deserto',name:'🏜️ Deserto Dourado'}];
+function mapInfo(id){ return MAP_LIST.find(m=>m.id===id)||MAP_LIST[0]; }
+function buildMapData(mapId){
+  const info=mapInfo(mapId), desert=info.id==='deserto';
   const boxes=[],ramps=[];
   const B=(x,z,w,d,h,y0,kind,color)=>boxes.push({x,z,w,d,h,y0:y0||0,kind:kind||'wall',color:color||0});
   const R=(x,z,w,d,axis,dir,h0,h1)=>ramps.push({x,z,w,d,axis,dir,h0,h1});
@@ -151,7 +170,8 @@ function buildMapData(){
   B(0,-57,116,2,5,0,'border');B(0,57,116,2,5,0,'border');
   B(-57,0,2,116,5,0,'border');B(57,0,2,116,5,0,'border');
   // casa: porta virada pro centro do mapa, janelas nas laterais, interior livre
-  function house(cx,cz,twoStory,color){
+  function house(cx,cz,twoStory,color,pal){
+    pal=pal||{roof:0x5f6670,platform:0x8a8f98,floor:0x9a7b5a,crate:0x8a6a4a};
     const sx=cx<0?-1:1,sz=cz<0?-1:1,W=12,D=9,T=.5;
     const H=twoStory?6.4:3.4, frontZ=cz-sz*(D/2-T/2), backZ=cz+sz*(D/2-T/2);
     const doorX=cx-2.2*sx, doorW=1.9;
@@ -171,30 +191,31 @@ function buildMapData(){
     });
     if(!twoStory){
       // laje plana + rampa externa lateral pra subir no telhado
-      B(cx,cz,W+.4,D+.4,3.65,3.4,'roof',0x5f6670);
+      B(cx,cz,W+.4,D+.4,3.65,3.4,'roof',pal.roof);
       B(cx,frontZ,W+.4,T,4.35,3.65,'parapet',color);
       B(cx,backZ,W+.4,T,4.35,3.65,'parapet',color);
       B(cx-(W/2-T/2),cz,T,D,4.35,3.65,'parapet',color);
       const rx=cx+sx*(W/2+1.6);
       R(rx,cz,2.4,10,'z',sz,0,3.65); // sobe em direcao aos fundos ate a laje
-      B(rx,cz+sz*5.6,2.4,1.6,3.65,0,'platform',0x8a8f98);
+      B(rx,cz+sz*5.6,2.4,1.6,3.65,0,'platform',pal.platform);
       return;
     }
     // dois andares: piso superior na metade dos fundos, rampa interna ate ele,
     // segunda rampa ate a laje (abertura no teto sobre a rampa)
-    B(cx,cz+sz*2.1,W-1,4.4,3.25,3.0,'floor',0x9a7b5a);
+    B(cx,cz+sz*2.1,W-1,4.4,3.25,3.0,'floor',pal.floor);
     R(cx+3.6*sx,cz,2.2,7.6,'z',sz,0,3.25);            // terreo -> 2o andar
     R(cx-3.6*sx,cz,2.2,7.6,'z',-sz,3.25,6.55);        // 2o andar -> laje
-    B(cx+2.6*sx,cz,6.6,D+.4,6.8,6.55,'roof',0x5f6670); // laje (lado sem abertura)
-    B(cx-4.9*sx,cz+sz*2.6,2.6,4.2,6.8,6.55,'roof',0x5f6670);
+    B(cx+2.6*sx,cz,6.6,D+.4,6.8,6.55,'roof',pal.roof); // laje (lado sem abertura)
+    B(cx-4.9*sx,cz+sz*2.6,2.6,4.2,6.8,6.55,'roof',pal.roof);
     // mureta da laje com abertura onde a rampa chega
     B(cx,frontZ,W+.4,T,7.5,6.8,'parapet',color);
     B(cx,backZ,W+.4,T,7.5,6.8,'parapet',color);
     B(cx+sx*(W/2-T/2),cz,T,D,7.5,6.8,'parapet',color);
     B(cx-sx*(W/2-T/2),cz+sz*2.4,T,4.4,7.5,6.8,'parapet',color);
     // movel simples dentro (mesa/balcao de cobertura)
-    B(cx+1.5*sx,cz+sz*2.6,2.6,1.1,1.05,0,'crate',0x8a6a4a);
+    B(cx+1.5*sx,cz+sz*2.6,2.6,1.1,1.05,0,'crate',pal.crate);
   }
+  if(!desert){
   house(-20,-20,true,0xb08968); house(20,20,true,0xb08968);   // diagonal: dois andares + laje
   house(20,-20,false,0xa8836a); house(-20,20,false,0xa8836a); // diagonal: um andar + laje por rampa
   // casa central de um andar, duas portas (frente e fundos), laje por rampa
@@ -233,7 +254,54 @@ function buildMapData(){
   spots.forEach(s=>B(s[0],s[1],s[2],s[3],s[4],0,s[4]>=5?'building':'crate',s[4]>=5?0x7f8c99:0xd9a441));
   [[-46,-14],[46,14],[-46,26],[46,-26],[-16,-46],[16,46]].forEach(p=>
     B(p[0],p[1],1,1,3,0,'tree',0x6b4a2b));
-  return {boxes,ramps};
+  return {id:info.id,name:info.name,boxes,ramps,respawns:[[0,48],[0,-48],[48,0],[-48,0],
+    [44,44],[-44,-44],[44,-44],[-44,44],[-30,44],[30,-44],[30,44],[-30,-44],
+    [44,20],[-44,-20],[-44,20],[44,-20],[0,24],[0,-24],[24,0],[-24,0]]};
+  }
+  // ===== Deserto Dourado: casas de adobe, bazar central, ruinas e cactos =====
+  const pal={roof:0x9c4a2f,platform:0xc98d54,floor:0xb98a5e,crate:0x8a5a34};
+  house(-25,-18,true,0xd9a066,pal); house(25,18,true,0xd9a066,pal); // dois andares + laje
+  house(25,-25,false,0xe0b078,pal); house(-25,25,false,0xe0b078,pal); // um andar + laje por rampa
+  // bazar central: entradas nos 4 lados, barracas dentro, telhado com claraboia
+  (function(){
+    const color=0xdca96f,T=.5,H=3.2;
+    [-1,1].forEach(sz=>{
+      const z=sz*6;
+      B(-5.6,z,6.8,T,H,0,'wall',color); B(5.6,z,6.8,T,H,0,'wall',color);
+      B(0,z,4.4,T,H,2.45,'wall',color); // verga sobre a entrada
+    });
+    [-1,1].forEach(sx=>{
+      const x=sx*9;
+      B(x,-4,T,4,H,0,'wall',color); B(x,4,T,4,H,0,'wall',color);
+      B(x,0,T,4,H,2.45,'wall',color);
+    });
+    // telhado em faixas terracota/turquesa dos dois lados (centro aberto)
+    [-1,1].forEach(sz=>{
+      [-6,0,6].forEach((x,i)=>B(x,sz*3.8,6.1,4.8,3.55,3.3,'roof',i===1?0x2a9d8f:0x9c4a2f));
+    });
+    R(6,10.5,2.4,10,'z',-1,0,3.55); B(6,5.2,2.4,1.8,3.55,0,'platform',pal.platform);
+    R(-6,-10.5,2.4,10,'z',1,0,3.55); B(-6,-5.2,2.4,1.8,3.55,0,'platform',pal.platform);
+    [[-4,-2.5],[4,2.5],[4,-2.5],[-4,2.5]].forEach(p=>B(p[0],p[1],3,1.2,1.1,0,'crate',0x8a5a34));
+    B(0,0,3,3,1.2,0,'crate',0x2a9d8f); // fonte central de cobertura
+  })();
+  // torres, ruinas, muros de adobe e caixas (simetria de 180 graus = justo)
+  const dspots=[
+    [-42,0,8,16,6],[42,0,8,16,6],[0,-40,14,7,5.5],[0,40,14,7,5.5],
+    [-42,-42,8,8,4.5],[42,42,8,8,4.5],[42,-42,8,8,4.5],[-42,42,8,8,4.5],
+    [-14,-36,12,1.4,2.6],[14,36,12,1.4,2.6],[14,-36,12,1.4,2.6],[-14,36,12,1.4,2.6],
+    [-38,18,1.4,12,2.6],[38,-18,1.4,12,2.6],[38,18,1.4,12,2.6],[-38,-18,1.4,12,2.6],
+    [-12,-12,4.5,4.5,2.4],[12,12,4.5,4.5,2.4],[12,-12,4.5,4.5,2.4],[-12,12,4.5,4.5,2.4],
+    [-30,-2,7,1.4,2.2],[30,2,7,1.4,2.2],[-30,10,1.4,7,2.2],[30,-10,1.4,7,2.2],
+    [-6,-24,5,5,2.8],[6,24,5,5,2.8],[6,-24,5,5,2.8],[-6,24,5,5,2.8],
+    [-46,28,6,1.2,2.2],[46,-28,6,1.2,2.2],[46,28,6,1.2,2.2],[-46,-28,6,1.2,2.2]
+  ];
+  dspots.forEach(sp=>B(sp[0],sp[1],sp[2],sp[3],sp[4],0,sp[4]>=4.5?'building':'crate',
+    sp[4]>=4.5?0xc98d54:0xe0b078));
+  [[-48,-18],[48,18],[48,-18],[-48,18],[-18,-48],[18,48],[18,-48],[-18,48],
+   [-34,36],[34,-36],[34,36],[-34,-36]].forEach(p=>B(p[0],p[1],1,1,3.2,0,'cactus',0x2e7d4f));
+  return {id:info.id,name:info.name,boxes,ramps,respawns:[[0,50],[0,-50],[50,0],[-50,0],
+    [48,48],[-48,-48],[48,-48],[-48,48],[-34,44],[34,-44],[34,44],[-34,-44],
+    [44,12],[-44,-12],[-44,12],[44,-12],[0,28],[0,-28],[28,0],[-28,0]]};
 }
 function groundHeightAt(data,x,z,curY){ // chao sob o jogador: laje/piso/rampa ou 0
   let g=0;
@@ -269,8 +337,27 @@ function collideBoxes(data,pos,r){ // empurra pra fora das paredes (sem atravess
 }
 /*__MAP_LOGIC_END__*/
 
-const MAP_DATA=buildMapData();
-const COLLIDERS=MAP_DATA.boxes.map(b=>({minX:b.x-b.w/2,maxX:b.x+b.w/2,minZ:b.z-b.d/2,maxZ:b.z+b.d/2,h:b.h,y0:b.y0||0}));
+const MAP_DATAS={};
+const COLLIDERS_BY_MAP={};
+for(const info of MAP_LIST){
+  MAP_DATAS[info.id]=buildMapData(info.id);
+  COLLIDERS_BY_MAP[info.id]=MAP_DATAS[info.id].boxes.map(b=>({minX:b.x-b.w/2,maxX:b.x+b.w/2,
+    minZ:b.z-b.d/2,maxZ:b.z+b.d/2,h:b.h,y0:b.y0||0}));
+}
+let nextMapIndex=1; // primeira partida compativel ja mostra o Deserto Dourado; depois alterna
+function supportsMaps(player){ // cliente v2.4+ sabe trocar de mapa; antigo fica na Vila
+  const parts=String(player&&player.appVersion||'').split('.').map(v=>parseInt(v,10)||0);
+  return parts[0]>2||(parts[0]===2&&(parts[1]||0)>=4);
+}
+function chooseMap(players){
+  if(!players.every(supportsMaps))return mapInfo('vila');
+  const info=MAP_LIST[nextMapIndex%MAP_LIST.length]; nextMapIndex++;
+  return info;
+}
+function setRoomMap(room,info){ room.mapId=info.id; room.mapName=info.name; }
+function mapFields(room){ const info=mapInfo(room&&room.mapId);
+  return {mapId:info.id,mapName:(room&&room.mapName)||info.name}; }
+function roomColliders(room){ return COLLIDERS_BY_MAP[mapInfo(room&&room.mapId).id]; }
 
 const server = http.createServer((req, res) => {
   if (req.url === '/' || req.url === '/index.html') {
@@ -286,7 +373,7 @@ const server = http.createServer((req, res) => {
       minApp: MIN_APP_VERSION, updateUrl: UPDATE_URL, notes: UPDATE_NOTES }));
   } else if (req.url === '/health') {
     res.writeHead(200, {'Content-Type':'application/json', 'Access-Control-Allow-Origin':'*'});
-    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '2.3', latestApp: LATEST_APP_VERSION,
+    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '2.4', latestApp: LATEST_APP_VERSION,
       rooms: rooms.size,
       accounts: Object.keys(db.accounts).length,
       queues: Object.fromEntries(Object.entries(queues).map(([m,q])=>[m,q.length])) }));
@@ -302,12 +389,10 @@ function makeCode(){
   let code; do { code=''; for(let i=0;i<4;i++) code+=chars[Math.floor(Math.random()*chars.length)]; } while(rooms.has(code));
   return code;
 }
-const RESPAWN_POINTS=[[0,48],[0,-48],[48,0],[-48,0],[44,44],[-44,-44],[44,-44],[-44,44],
-  [-30,44],[30,-44],[30,44],[-30,-44],[44,20],[-44,-20],[-44,20],[44,-20],
-  [0,24],[0,-24],[24,0],[-24,0]];
-function pickRespawn(room,player){ // ponto aleatorio, longe de inimigos, fora de parede
+function pickRespawn(room,player){ // ponto aleatorio do mapa atual, longe de inimigos
   const enemies=[...room.players.values()].filter(p=>p.alive&&p.team!==player.team&&p.id!==player.id);
-  const pts=[...RESPAWN_POINTS].sort(()=>Math.random()-.5);
+  const points=MAP_DATAS[mapInfo(room.mapId).id].respawns;
+  const pts=[...points].sort(()=>Math.random()-.5);
   let best=null,bestDist=-1;
   for(const pt of pts){
     const d=enemies.length?Math.min(...enemies.map(e=>Math.hypot(e.x-pt[0],e.z-pt[1]))):999;
@@ -323,13 +408,13 @@ function spawnFor(team, idx){
 }
 function publicPlayers(room){
   return [...room.players.values()].map(p=>({id:p.id,name:p.name,team:p.team,host:p.id===room.hostId,
-    x:p.x,y:p.y,z:p.z,yaw:p.yaw,hp:p.hp,alive:p.alive,look:p.look}));
+    x:p.x,y:p.y,z:p.z,yaw:p.yaw,hp:p.hp,alive:p.alive,look:p.look,posture:sanitizePosture(p.posture)}));
 }
 function broadcast(room, obj){
   const s=JSON.stringify(obj);
   for(const p of room.players.values()) if(p.ws.readyState===1) p.ws.send(s);
 }
-function sendLobby(room){ broadcast(room,{t:'lobby',players:publicPlayers(room)}); }
+function sendLobby(room){ broadcast(room,{t:'lobby',...mapFields(room),players:publicPlayers(room)}); }
 function teamCounts(room){
   let b=0,r=0; for(const p of room.players.values()) (p.team==='blue'?b++:r++);
   return {b,r};
@@ -342,6 +427,12 @@ function pickTeam(room){
 }
 function startMatch(room){
   if(room.countdownTimer){clearTimeout(room.countdownTimer);room.countdownTimer=null;}
+  if(room.phase==='ended'){ // revanche na mesma sala: troca pro outro mapa
+    const players=[...room.players.values()];
+    if(players.every(supportsMaps))setRoomMap(room,MAP_LIST.find(m=>m.id!==room.mapId)||MAP_LIST[0]);
+    else setRoomMap(room,mapInfo('vila'));
+  }
+  if(!room.mapId)setRoomMap(room,chooseMap([...room.players.values()]));
   room.phase='playing'; room.scores={blue:0,red:0}; room.endsAt=Date.now()+MATCH_TIME*1000;
   room.credited=new Set();
   const idx={blue:0,red:0};
@@ -350,7 +441,7 @@ function startMatch(room){
     p.x=s.x;p.y=0;p.z=s.z;p.yaw=s.yaw;p.hp=MAX_HP;p.alive=true;p.respawnAt=0;p.lastDamageAt=0;resetLoadout(p);
     p.matchKills=0; p.matchDeaths=0;
   }
-  broadcast(room,{t:'begin',goal:GOAL,scores:room.scores,timeLeft:MATCH_TIME,players:publicPlayers(room)});
+  broadcast(room,{t:'begin',goal:GOAL,scores:room.scores,timeLeft:MATCH_TIME,...mapFields(room),players:publicPlayers(room)});
 }
 // Salva estatísticas/XP de quem está logado (convidado não salva nada).
 function creditMatch(room, p, won){
@@ -397,6 +488,7 @@ function formMatch(mode, entries){
   const room={code:makeCode(),mode,teamSize:MODES[mode],players:new Map(),
     hostId:entries[0].player.id,phase:'countdown',scores:{blue:0,red:0},endsAt:0,
     matchmaking:true,countdownTimer:null};
+  setRoomMap(room,chooseMap(entries.map(e=>e.player))); // alterna Vila/Deserto
   rooms.set(room.code,room);
   entries.forEach((e,i)=>{
     const player=e.player;
@@ -410,7 +502,7 @@ function formMatch(mode, entries){
   });
   for(const p of room.players.values()){
     if(p.ws.readyState===1) p.ws.send(JSON.stringify({t:'found',mode,code:room.code,
-      teamSize:room.teamSize,you:p.id,host:false,matchmaking:true,
+      teamSize:room.teamSize,you:p.id,host:false,matchmaking:true,...mapFields(room),
       countdown:Math.round(COUNTDOWN_MS/100)/10,players:publicPlayers(room)}));
   }
   room.countdownTimer=setTimeout(()=>{
@@ -459,20 +551,20 @@ function enqueue(player,mode){
   tryMatch(mode);
 }
 
-function rayEnd(o,d,maxDist){ // fim do tracante: para na parede/chao/borda, nao atravessa o ceu
+function rayEnd(o,d,maxDist,room){ // fim do tracante no mapa atual: para na parede/chao/borda
   const max=maxDist||80;
   for(let t=1;t<max;t+=.75){
     const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t;
     if(y<0||Math.abs(x)>MAP||Math.abs(z)>MAP)return t;
-    for(const c of COLLIDERS) if(x>c.minX&&x<c.maxX&&z>c.minZ&&z<c.maxZ&&y<c.h&&y>(c.y0||0))return t;
+    for(const c of roomColliders(room)) if(x>c.minX&&x<c.maxX&&z>c.minZ&&z<c.maxZ&&y<c.h&&y>(c.y0||0))return t;
   }
   return max;
 }
-function lineBlocked(a,b){
+function lineBlocked(a,b,room){
   const steps=28;
   for(let i=1;i<steps;i++){
     const t=i/steps,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,z=a.z+(b.z-a.z)*t;
-    for(const c of COLLIDERS) if(x>c.minX&&x<c.maxX&&z>c.minZ&&z<c.maxZ&&y<c.h&&y>(c.y0||0)) return true;
+    for(const c of roomColliders(room)) if(x>c.minX&&x<c.maxX&&z>c.minZ&&z<c.maxZ&&y<c.h&&y>(c.y0||0)) return true;
   }
   return false;
 }
@@ -485,7 +577,7 @@ function raySphere(o,d,c,r){
   return t>0.5?t:null;
 }
 function resetLoadout(p){ p.weapon='rifle'; p.ammo={rifle:WEAPONS.rifle.mag,sniper:WEAPONS.sniper.mag};
-  p.reloadingUntil=0; p.grenades=GRENADE.count; p.stamina=SPRINT.maxStamina; p.sprinting=false; p.exhausted=false; }
+  p.reloadingUntil=0; p.grenades=GRENADE.count; p.stamina=SPRINT.maxStamina; p.sprinting=false; p.exhausted=false; p.posture='stand'; }
 function applyDamage(room, victim, dmg, attacker, now){
   if(!victim.alive||dmg<=0) return false;
   victim.hp-=dmg; victim.lastDamageAt=now;
@@ -508,7 +600,7 @@ function handleGrenade(room, thrower, m){
   let d={x:+m.dx||0,y:+m.dy||0,z:+m.dz||0};
   const len=Math.hypot(d.x,d.y,d.z); if(!len)return;
   d={x:d.x/len,y:d.y/len,z:d.z/len};
-  if(Math.hypot(o.x-thrower.x,o.z-thrower.z)>3||Math.abs(o.y-(thrower.y+1.62))>2.5)return;
+  if(Math.hypot(o.x-thrower.x,o.z-thrower.z)>3||Math.abs(o.y-(thrower.y+postureInfo(thrower.posture).eye))>.45)return; // olho da postura
   thrower.grenades--; thrower.lastGrenadeAt=now;
   const g={id:nextGrenadeId++,owner:thrower.id,team:thrower.team,
     x:o.x+d.x*.6,y:o.y+d.y*.6,z:o.z+d.z*.6,
@@ -522,12 +614,12 @@ function explodeGrenade(room,g,now){
   const hits=[];
   for(const p of room.players.values()){
     if(!p.alive)continue;
-    const dist=Math.hypot(p.x-g.x,(p.y+1.0)-g.y,p.z-g.z);
+    const dist=Math.hypot(p.x-g.x,(p.y+postureInfo(p.posture).bodyY)-g.y,p.z-g.z);
     let dmg=grenadeDamage(dist);
     if(!dmg)continue;
     if(p.team===g.team&&p.id!==g.owner)continue;      // nao machuca o proprio time
     if(p.id===g.owner)dmg=Math.round(dmg*.3);          // machuca pouco quem jogou
-    if(lineBlocked({x:g.x,y:g.y,z:g.z},{x:p.x,y:p.y+1.0,z:p.z}))continue; // parede protege
+    if(lineBlocked({x:g.x,y:g.y,z:g.z},{x:p.x,y:p.y+postureInfo(p.posture).bodyY,z:p.z},room))continue; // parede protege
     const killed=applyDamage(room,p,dmg,room.players.get(g.owner),now);
     hits.push({id:p.id,dmg,killed});
   }
@@ -550,22 +642,23 @@ function handleShoot(room,shooter,m){
   const len=Math.hypot(d.x,d.y,d.z); if(!len)return;
   d={x:d.x/len,y:d.y/len,z:d.z/len};
   // origem precisa estar perto do jogador (anti-trapaça básica)
-  if(Math.hypot(o.x-shooter.x,o.z-shooter.z)>3||Math.abs(o.y-(shooter.y+1.62))>2.5)return;
+  if(Math.hypot(o.x-shooter.x,o.z-shooter.z)>3||Math.abs(o.y-(shooter.y+postureInfo(shooter.posture).eye))>.45)return; // olho da postura
   let best=null;
   for(const p of room.players.values()){
     if(p.id===shooter.id||p.team===shooter.team||!p.alive)continue;
-    const tHead=raySphere(o,d,{x:p.x,y:p.y+1.82,z:p.z},0.42);
-    const tBody=raySphere(o,d,{x:p.x,y:p.y+1.0,z:p.z},0.72);
+    const P=postureInfo(p.posture); // agachado/deitado: alvo menor e mais baixo
+    const tHead=raySphere(o,d,{x:p.x,y:p.y+P.headY,z:p.z},P.headR);
+    const tBody=raySphere(o,d,{x:p.x,y:p.y+P.bodyY,z:p.z},P.bodyR);
     let t=null,head=false;
     if(tHead!==null&&(tBody===null||tHead<tBody)){t=tHead;head=true;}
     else if(tBody!==null){t=tBody;}
     if(t!==null&&t<W.range&&(!best||t<best.t))best={p,t,head};
   }
   let hitId=null,killedId=null,headshot=false;
-  const endDist=shooter.weapon==='knife'?W.range:rayEnd(o,d,80); let ex=o.x+d.x*endDist,ey=o.y+d.y*endDist,ez=o.z+d.z*endDist;
+  const endDist=shooter.weapon==='knife'?W.range:rayEnd(o,d,80,room); let ex=o.x+d.x*endDist,ey=o.y+d.y*endDist,ez=o.z+d.z*endDist;
   if(best){
     const hitPoint={x:o.x+d.x*best.t,y:o.y+d.y*best.t,z:o.z+d.z*best.t};
-    if(!lineBlocked(o,hitPoint)){
+    if(!lineBlocked(o,hitPoint,room)){
       hitId=best.p.id; headshot=best.head;
       ex=hitPoint.x;ey=hitPoint.y;ez=hitPoint.z;
       if(applyDamage(room,best.p,best.head?W.dmgHead:W.dmgBody,shooter,now))killedId=best.p.id;
@@ -579,7 +672,7 @@ function handleShoot(room,shooter,m){
 const wss=new WebSocketServer({server});
 wss.on('connection',(ws,req)=>{
   const ip=String((req.headers['x-forwarded-for']||'').split(',')[0].trim()||req.socket.remoteAddress||'?');
-  const player={id:nextId++,ws,look:sanitizeLook(null),name:'Jogador',team:'blue',x:0,y:0,z:0,yaw:0,pitch:0,hp:MAX_HP,alive:true,lastShot:0,respawnAt:0,lastDamageAt:0,weapon:'rifle',ammo:{rifle:30,sniper:5},reloadingUntil:0,grenades:GRENADE.count,lastGrenadeAt:0,stamina:SPRINT.maxStamina,sprinting:false,exhausted:false,lastSprintAt:0,lastStateAt:0,room:null,queueMode:null,queueSince:0,account:null,matchKills:0,matchDeaths:0};
+  const player={id:nextId++,ws,look:sanitizeLook(null),name:'Jogador',team:'blue',x:0,y:0,z:0,yaw:0,pitch:0,hp:MAX_HP,alive:true,lastShot:0,respawnAt:0,lastDamageAt:0,weapon:'rifle',ammo:{rifle:30,sniper:5},reloadingUntil:0,grenades:GRENADE.count,lastGrenadeAt:0,stamina:SPRINT.maxStamina,sprinting:false,exhausted:false,lastSprintAt:0,lastStateAt:0,room:null,queueMode:null,queueSince:0,account:null,appVersion:'',posture:'stand',matchKills:0,matchDeaths:0};
   const send=o=>{if(ws.readyState===1)ws.send(JSON.stringify(o));};
   send({t:'version',latestApp:LATEST_APP_VERSION,minApp:MIN_APP_VERSION,updateUrl:UPDATE_URL,notes:UPDATE_NOTES}); // aviso garantido, WebSocket nao tem CORS
   function bindAccount(acc){
@@ -641,6 +734,7 @@ wss.on('connection',(ws,req)=>{
       send({t:'profile',profile:profileOf(player.account)});
     }
     else if(m.t==='queue'){
+      player.appVersion=String(m.appVersion||'').slice(0,12);
       const mode=MODES[m.mode]?m.mode:'squad';
       if(player.account){ player.name=player.account.username; player.look=sanitizeLook(m.look||player.account.look);
         player.account.look=player.look; saveDb(); } // logado: nome da conta, personagem salvo
@@ -655,6 +749,7 @@ wss.on('connection',(ws,req)=>{
       if(qm)tryMatch(qm); // sair pode deixar número par pra quem ficou
     }
     else if(m.t==='create'||m.t==='join'){
+      player.appVersion=String(m.appVersion||'').slice(0,12);
       if(player.room)return;
       removeFromQueue(player);
       if(player.account){ player.name=player.account.username; player.look=sanitizeLook(m.look||player.account.look);
@@ -664,12 +759,14 @@ wss.on('connection',(ws,req)=>{
       if(m.t==='create'){
         const mode=MODES[m.mode]?m.mode:'squad';
         room={code:makeCode(),mode,teamSize:MODES[mode],players:new Map(),hostId:player.id,phase:'lobby',scores:{blue:0,red:0},endsAt:0};
+        setRoomMap(room,chooseMap([player]));
         rooms.set(room.code,room);
       }else{
         room=rooms.get(String(m.code||'').toUpperCase());
         if(!room)return send({t:'err',msg:'Sala não encontrada. Confere o código.'});
         if(room.players.size>=room.teamSize*2)return send({t:'err',msg:'Sala cheia pro modo '+room.mode+' (máximo '+(room.teamSize*2)+' jogadores).'});
         if(room.phase==='playing')return send({t:'err',msg:'A partida já começou. Espera acabar pra entrar.'});
+        if(!supportsMaps(player))setRoomMap(room,mapInfo('vila')); // cliente antigo nao conhece o deserto
       }
       const team=pickTeam(room);
       if(!team)return send({t:'err',msg:'Times cheios no modo '+room.mode+'.'});
@@ -677,7 +774,7 @@ wss.on('connection',(ws,req)=>{
       const s=spawnFor(team,teamCounts(room)[team==='blue'?'b':'r']);
       player.x=s.x;player.z=s.z;player.yaw=s.yaw;
       room.players.set(player.id,player);
-      send({t:'room',code:room.code,mode:room.mode,teamSize:room.teamSize,you:player.id,host:room.hostId===player.id,players:publicPlayers(room)});
+      send({t:'room',code:room.code,mode:room.mode,teamSize:room.teamSize,you:player.id,host:room.hostId===player.id,...mapFields(room),players:publicPlayers(room)});
       sendLobby(room);
     }
     else if(m.t==='start'){
@@ -703,9 +800,10 @@ wss.on('connection',(ws,req)=>{
       // folego e velocidade validados no servidor
       const dtMs=player.lastStateAt?Math.min(500,now-player.lastStateAt):66;
       player.lastStateAt=now;
-      const wantSprint=!!m.sprint&&!player.exhausted&&player.stamina>0;
+      player.posture=m.sprint?'stand':sanitizePosture(m.posture); // correr levanta
+      const wantSprint=!!m.sprint&&player.posture==='stand'&&!player.exhausted&&player.stamina>0;
       const dist=Math.hypot(nx-player.x,nz-player.z);
-      const maxSpeed=wantSprint?SPRINT.speed:SPRINT.walkSpeed;
+      const maxSpeed=wantSprint?SPRINT.speed:(player.posture==='stand'?SPRINT.walkSpeed:postureInfo(player.posture).speed+.4);
       const maxDist=maxSpeed*dtMs/1000+.45; // folga pra rede
       if(dist<=maxDist){player.x=nx;player.z=nz;}
       else if(dist>0){ player.x+=(nx-player.x)/dist*maxDist; player.z+=(nz-player.z)/dist*maxDist; }
@@ -767,8 +865,8 @@ setInterval(()=>{
       }
     }
     const timeLeft=Math.max(0,(room.endsAt-now)/1000);
-    broadcast(room,{t:'snap',scores:room.scores,timeLeft:+timeLeft.toFixed(1),
-      players:[...room.players.values()].map(p=>({id:p.id,name:p.name,team:p.team,look:p.look,x:+p.x.toFixed(2),y:+p.y.toFixed(2),z:+p.z.toFixed(2),yaw:+p.yaw.toFixed(3),hp:+p.hp.toFixed(1),alive:p.alive,regen:p.alive&&p.hp<MAX_HP&&now-(p.lastDamageAt||0)>=REGEN_DELAY_MS,weapon:p.weapon,grenades:p.grenades,stamina:Math.round(p.stamina),exhausted:p.exhausted}))}); // nome/time/aparencia no snap: entrada tardia nunca fica invisivel
+    broadcast(room,{t:'snap',scores:room.scores,timeLeft:+timeLeft.toFixed(1),...mapFields(room),
+      players:[...room.players.values()].map(p=>({id:p.id,name:p.name,team:p.team,look:p.look,x:+p.x.toFixed(2),y:+p.y.toFixed(2),z:+p.z.toFixed(2),yaw:+p.yaw.toFixed(3),hp:+p.hp.toFixed(1),alive:p.alive,regen:p.alive&&p.hp<MAX_HP&&now-(p.lastDamageAt||0)>=REGEN_DELAY_MS,weapon:p.weapon,grenades:p.grenades,stamina:Math.round(p.stamina),exhausted:p.exhausted,posture:sanitizePosture(p.posture)}))}); // nome/time/aparencia no snap: entrada tardia nunca fica invisivel
     if(timeLeft<=0)endMatch(room);
   }
 },66);
