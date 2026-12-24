@@ -6,6 +6,7 @@
 // Senha guardada só como hash scrypt com salt; sessão por token aleatório (hash guardado).
 // Aviso de atualização (v1.4): servidor informa versão mais nova + link do APK em /version.
 // Tela de entrada (v1.6): cliente abre em criar conta/entrar/convidado; protocolo de contas igual.
+// Personagens arredondados animados (v1.7): so cliente; protocolo igual, MIN_APP_VERSION segue 1.4.
 'use strict';
 const http = require('http');
 const fs = require('fs');
@@ -29,9 +30,9 @@ const COUNTDOWN_MS = parseInt(process.env.ORVEX_COUNTDOWN_MS || '3000', 10);   /
 // Quem abrir o jogo com versão antiga vê o aviso com botão ATUALIZAR.
 // (Também dá pra trocar sem mexer no código, pelas variáveis de ambiente
 //  ORVEX_LATEST_APP_VERSION / ORVEX_UPDATE_URL / ORVEX_UPDATE_NOTES.)
-const LATEST_APP_VERSION = process.env.ORVEX_LATEST_APP_VERSION || '1.6';
-const UPDATE_URL = process.env.ORVEX_UPDATE_URL || 'https://muse.ai/files/1519010587958974/3918188308321307/28qwwnghz6lic3we2p1sr8m3/ORVEX-v1.6.apk'; // <-- link do APK mais novo (preencher a cada entrega)
-const UPDATE_NOTES = process.env.ORVEX_UPDATE_NOTES || 'Novidades: tela de entrada nova — cria conta, entra ou joga como convidado antes do menu.';
+const LATEST_APP_VERSION = process.env.ORVEX_LATEST_APP_VERSION || '1.7';
+const UPDATE_URL = process.env.ORVEX_UPDATE_URL || 'https://muse.ai/files/1519010587958974/1178695094869182/ryfun6zl4fqc37d9gy3268j6/ORVEX-v1.7.apk'; // <-- link do APK mais novo (preencher a cada entrega)
+const UPDATE_NOTES = process.env.ORVEX_UPDATE_NOTES || 'Novidades: personagens novos, arredondados e animados, nada de boneco quadrado.';
 const MIN_APP_VERSION = process.env.ORVEX_MIN_APP_VERSION || '1.4'; // abaixo disso o aviso é mais forte (versão antiga demais); só subir quando a antiga quebrar
 const MAP = 56;
 // Aparencia do personagem: listas fechadas (mesmos tamanhos do cliente), sem texto livre
@@ -136,7 +137,7 @@ const server = http.createServer((req, res) => {
       minApp: MIN_APP_VERSION, updateUrl: UPDATE_URL, notes: UPDATE_NOTES }));
   } else if (req.url === '/health') {
     res.writeHead(200, {'Content-Type':'application/json'});
-    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '1.6', latestApp: LATEST_APP_VERSION,
+    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '1.7', latestApp: LATEST_APP_VERSION,
       rooms: rooms.size,
       accounts: Object.keys(db.accounts).length,
       queues: Object.fromEntries(Object.entries(queues).map(([m,q])=>[m,q.length])) }));
