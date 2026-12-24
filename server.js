@@ -12,6 +12,8 @@
 // Mapa neutro (v1.9): sem areas azul/vermelha no nascimento; so cliente, protocolo igual.
 // Personagens urbanos (v2.0): estilo da referencia do usuario; so cliente.
 // Aviso de atualizacao (v2.1): cliente reconsulta e mostra pendente no menu; MIN segue 2.0.
+// Personagem de frente (v2.2): corpo remoto alinhado a mira; so cliente, protocolo igual.
+// Personagem esportivo colorido (v2.2): opcao 3 do usuario; so cliente.
 // Vida regenera (v2.0): apos 4s sem tomar dano, recupera ate 200 (servidor manda).
 // Armas (v2.0): rifle/sniper/faca + granada, dano/alcance/cadencia no servidor.
 // Folego (v2.0): correr gasta, recupera parado; velocidade validada aqui.
@@ -38,9 +40,9 @@ const COUNTDOWN_MS = parseInt(process.env.ORVEX_COUNTDOWN_MS || '3000', 10);   /
 // Quem abrir o jogo com versão antiga vê o aviso com botão ATUALIZAR.
 // (Também dá pra trocar sem mexer no código, pelas variáveis de ambiente
 //  ORVEX_LATEST_APP_VERSION / ORVEX_UPDATE_URL / ORVEX_UPDATE_NOTES.)
-const LATEST_APP_VERSION = process.env.ORVEX_LATEST_APP_VERSION || '2.1';
-const UPDATE_URL = process.env.ORVEX_UPDATE_URL || 'https://muse.ai/files/1519010587958974/1039447441918060/w98cc0l3k6cvdrlw5gjyjzb4/ORVEX-v2.1.apk'; // <-- link do APK mais novo (preencher a cada entrega)
-const UPDATE_NOTES = process.env.ORVEX_UPDATE_NOTES || 'Novidades: correção do aviso de atualização — agora ele aparece de verdade dentro do jogo. Atualiza pra não ficar pra trás!';
+const LATEST_APP_VERSION = process.env.ORVEX_LATEST_APP_VERSION || '2.2';
+const UPDATE_URL = process.env.ORVEX_UPDATE_URL || 'https://muse.ai/files/1519010587958974/1162671523330834/evg2p6vsf35tmgstzl8xoymd/ORVEX-v2.2.apk'; // <-- link do APK mais novo (preencher a cada entrega)
+const UPDATE_NOTES = process.env.ORVEX_UPDATE_NOTES || 'Novidades: novo personagem esportivo colorido (boné pra trás e jaqueta viva), correção dos personagens atirando de costas e botões de mira/correr liga-desliga!';
 const MIN_APP_VERSION = process.env.ORVEX_MIN_APP_VERSION || '2.0'; // mapa novo: versao antiga atravessaria as casas, entao o aviso fica forte
 const MAP = 56;
 // Aparencia do personagem: listas fechadas (mesmos tamanhos do cliente), sem texto livre
@@ -281,7 +283,7 @@ const server = http.createServer((req, res) => {
       minApp: MIN_APP_VERSION, updateUrl: UPDATE_URL, notes: UPDATE_NOTES }));
   } else if (req.url === '/health') {
     res.writeHead(200, {'Content-Type':'application/json'});
-    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '2.1', latestApp: LATEST_APP_VERSION,
+    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '2.2', latestApp: LATEST_APP_VERSION,
       rooms: rooms.size,
       accounts: Object.keys(db.accounts).length,
       queues: Object.fromEntries(Object.entries(queues).map(([m,q])=>[m,q.length])) }));
