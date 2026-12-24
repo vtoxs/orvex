@@ -147,9 +147,11 @@
     </div>
     <div class="menuRow">
       <button class="bigBtn" id="btnPlay">▶ JOGAR</button>
+      <button class="smallBtn" id="btnAccount">👤 CONTA</button>
       <button class="smallBtn" id="btnPass">🎟 PASSE</button>
       <button class="smallBtn" id="btnCreator">🧍 PERSONAGEM</button>
     </div>
+    <div id="accountStatus" style="font-size:3.1vmin;color:#ffd9b8;font-weight:800;text-align:center">👤 Convidado — progresso não salva</div>
     <button id="btnFriends">👥 Jogar com amigos (sala por código)</button>
     <div class="menuRow hidden" id="friendsRow">
       <button class="smallBtn" id="btnCreate">➕ CRIAR SALA</button>
@@ -159,7 +161,7 @@
     <div id="netStatus"></div>
   </div>
   <div id="howto">🌐 Online: Solo, Duo ou Squad &nbsp;•&nbsp; 🕹 Analógico: andar &nbsp;•&nbsp; 👆 Arrastar: mirar<br>🎯 Botão laranja: atirar &nbsp;•&nbsp; 🔭 Segurar MIRA: aproxima a visão &nbsp;•&nbsp; Primeiro time a 20 eliminações vence</div>
-  <div id="version">ORVEX v1.2</div>
+  <div id="version">ORVEX v1.3</div>
 </div>
 
 <div id="lobby" class="screen hidden">
@@ -183,6 +185,28 @@
   <h2>🧍 SEU PERSONAGEM</h2>
   <div id="crRows"></div>
   <div class="menuBtns" style="margin-top:2.5vmin"><button class="bigBtn" id="btnCreatorBack">✔ PRONTO</button></div>
+</div>
+
+<div id="account" class="screen hidden" style="background:radial-gradient(ellipse at 50% 30%,#241408,#0b0e14 75%)">
+  <h2 style="font-size:7vmin;font-weight:900;letter-spacing:.05em">👤 SUA CONTA</h2>
+  <div id="accountGuest" style="display:flex;flex-direction:column;align-items:center;gap:2.2vmin;margin-top:3.5vmin">
+    <div style="font-size:3.2vmin;color:#c6cddc;font-weight:700;text-align:center;padding:0 8vmin">Cria uma conta pra salvar personagem, nível e estatísticas.<br>Sem conta dá pra jogar como convidado, mas o progresso não salva.</div>
+    <input class="txtInput" id="accUser" maxlength="14" placeholder="Nome de usuário" autocomplete="username">
+    <input class="txtInput" id="accPass" type="password" maxlength="64" placeholder="Senha (mín. 6)" autocomplete="current-password">
+    <div class="menuRow">
+      <button class="bigBtn" id="btnRegister" style="font-size:4.2vmin;padding:2.2vmin 6vmin">CRIAR CONTA</button>
+      <button class="smallBtn" id="btnLogin">ENTRAR</button>
+    </div>
+  </div>
+  <div id="accountLogged" class="hidden" style="display:flex;flex-direction:column;align-items:center;gap:2vmin;margin-top:3.5vmin">
+    <div id="accName" style="font-size:5.5vmin;font-weight:900;color:#ffb020"></div>
+    <div id="accLevel" style="font-size:3.8vmin;font-weight:800;color:#ffd9b8"></div>
+    <div style="width:52vmin;height:3.2vmin;background:rgba(0,0,0,.55);border:.35vmin solid rgba(255,255,255,.35);border-radius:1.2vmin;overflow:hidden"><div id="accXpBar" style="height:100%;width:0%;background:linear-gradient(90deg,#ff6a00,#ffd23e)"></div></div>
+    <div id="accStats" style="font-size:3.6vmin;font-weight:800;color:#c6cddc;text-align:center;line-height:1.7"></div>
+    <button class="smallBtn" id="btnLogout">SAIR DA CONTA</button>
+  </div>
+  <div id="accMsg" style="font-size:3.3vmin;color:#ffd9b8;font-weight:800;min-height:4.5vmin;margin-top:2.5vmin;text-align:center;padding:0 6vmin"></div>
+  <div class="menuBtns" style="margin-top:1vmin"><button class="smallBtn" id="btnAccountBack">← VOLTAR</button></div>
 </div>
 
 <div id="searching" class="screen hidden">
@@ -234,6 +258,7 @@
 <div id="end" class="screen hidden">
   <div id="endTitle">🏆 VITÓRIA!</div>
   <div id="endScore">Azul 20 × 12 Vermelho</div>
+  <div id="endStats" style="font-size:3.8vmin;font-weight:800;color:#ffd9b8;margin:-3vmin 0 5vmin;text-align:center"></div>
   <div class="menuBtns" style="margin-top:0">
     <button class="bigBtn" id="btnAgain">JOGAR DE NOVO</button>
     <button class="smallBtn" id="btnMenu">MENU</button>
@@ -395,6 +420,47 @@ const SKIN_TONES=[0xf2c9a4,0xe0aa7e,0xb97a4e,0x7a4a2a];
 let myLook={g:'m',hair:0,hairColor:0,outfit:0,skin:1};
 try{ const s=JSON.parse(localStorage.getItem('orvexLook')||'null'); if(s)myLook={...myLook,...s}; }catch(e){}
 function saveLook(){ try{localStorage.setItem('orvexLook',JSON.stringify(myLook));}catch(e){} }
+/* Conta do jogador: token salvo no aparelho, progresso salvo no servidor */
+let account=null,authToken=null,socketAuthed=false,authWaiters=[];
+try{ authToken=localStorage.getItem('orvexToken')||null; }catch(e){}
+function applyProfile(profile){
+  account=profile;
+  if(profile.look){ myLook={...myLook,...profile.look}; saveLook(); }
+  $('nameInput').value=profile.username; $('nameInput').disabled=true;
+  try{localStorage.setItem('orvexName',profile.username);}catch(e){}
+  renderAccount();
+}
+function clearAccount(){
+  account=null; authToken=null; socketAuthed=false;
+  try{localStorage.removeItem('orvexToken');}catch(e){}
+  $('nameInput').disabled=false;
+  renderAccount();
+}
+function renderAccount(){
+  const st=$('accountStatus');
+  if(account){
+    st.textContent='⭐ '+account.username+' · Nível '+account.level+' · '+account.stats.wins+' vitórias · '+account.stats.kills+' eliminações';
+    $('accountGuest').classList.add('hidden');
+    $('accountLogged').classList.remove('hidden');
+    $('accName').textContent='⭐ '+account.username;
+    $('accLevel').textContent='Nível '+account.level+' · '+account.xp+' XP (próximo nível: '+account.nextLevelXp+' XP)';
+    const prev=100*(account.level-1)*(account.level-1);
+    $('accXpBar').style.width=clamp((account.xp-prev)/Math.max(1,account.nextLevelXp-prev)*100,0,100)+'%';
+    const s=account.stats;
+    $('accStats').innerHTML='⚔ Partidas: '+s.matches+' &nbsp; 🏆 Vitórias: '+s.wins+'<br>🎯 Eliminações: '+s.kills+' &nbsp; 💀 Mortes: '+s.deaths;
+  }else{
+    st.textContent='👤 Convidado — progresso não salva';
+    $('accountGuest').classList.remove('hidden');
+    $('accountLogged').classList.add('hidden');
+  }
+}
+function ensureAuth(cb){ // se tem token, retoma a sessão neste socket antes de jogar
+  if(!authToken||socketAuthed)return cb();
+  authWaiters.push(cb);
+  send({t:'auth',token:authToken});
+  setTimeout(()=>{ const w=authWaiters; authWaiters=[]; w.forEach(f=>f()); },4000); // não trava o jogo
+}
+function flushAuthWaiters(){ const w=authWaiters; authWaiters=[]; w.forEach(f=>f()); }
 let gun,muzzle,lastSnapSend=0,respawnAt=0,previewMesh=null;
 
 function makePlayerMesh(team,name,look){
@@ -534,16 +600,20 @@ function pName(id){const p=players.get(id);return p?esc(p.name):'?';}
 function pTeam(id){const p=players.get(id);return p?p.team:'blue';}
 
 /* ================= REDE ================= */
-function connect(cb){
+function connect(cb,silent){
   if(ws&&ws.readyState===1)return cb();
-  try{ ws=new WebSocket(SERVER); }catch(e){ return netError(); }
-  const to=setTimeout(()=>{ if(ws.readyState!==1){try{ws.close();}catch(e){} netError();} },8000);
+  socketAuthed=false;
+  try{ ws=new WebSocket(SERVER); }catch(e){ return netError(silent); }
+  const to=setTimeout(()=>{ if(ws.readyState!==1){try{ws.close();}catch(e){} netError(silent);} },8000);
   ws.onopen=()=>{clearTimeout(to);cb();};
-  ws.onerror=()=>{clearTimeout(to);netError();};
-  ws.onclose=()=>{ if(phase==='playing'||phase==='lobby'||phase==='searching'||phase==='found'){ centerMsg('⚠ Conexão caiu','#ff7070'); setTimeout(()=>showMenu(),1600);} };
+  ws.onerror=()=>{clearTimeout(to);netError(silent);};
+  ws.onclose=()=>{ socketAuthed=false;
+    if(phase==='playing'||phase==='lobby'||phase==='searching'||phase==='found'){ centerMsg('⚠ Conexão caiu','#ff7070'); setTimeout(()=>showMenu(),1600);} };
   ws.onmessage=ev=>{ let m; try{m=JSON.parse(ev.data);}catch(e){return;} onMsg(m); };
 }
-function netError(){ $('netStatus').textContent='⚠ Não conectou no servidor. Confere a internet e tenta de novo.';
+function netError(silent){ if(silent)return;
+  $('netStatus').textContent='⚠ Não conectou no servidor. Confere a internet e tenta de novo.';
+  if(phase==='account')$('accMsg').textContent='⚠ Não conectou no servidor. Confere a internet e tenta de novo.';
   if(phase==='searching'){ $('searchInfo').textContent='⚠ Não conectou no servidor. Confere a internet e tenta de novo.';
     setTimeout(()=>{if(phase==='searching')showMenu();},2200); } }
 function send(o){ if(ws&&ws.readyState===1)ws.send(JSON.stringify(o)); }
@@ -565,7 +635,25 @@ function syncPlayers(list){
   for(const [id,p] of players){ if(!seen.has(id)){ if(p.mesh)scene.remove(p.mesh); players.delete(id);} }
 }
 function onMsg(m){
-  if(m.t==='queue'){ if(phase==='searching')renderSearch(m); }
+  if(m.t==='authOk'){
+    socketAuthed=true;
+    if(m.token){ authToken=m.token; try{localStorage.setItem('orvexToken',m.token);}catch(e){} }
+    if(m.profile)applyProfile(m.profile);
+    $('accPass').value='';
+    if(phase==='account')$('accMsg').textContent=m.created?'✅ Conta criada! Seu progresso agora salva.':'✅ Entrou! Progresso carregado.';
+    flushAuthWaiters();
+  }
+  else if(m.t==='authErr'){
+    if(m.expired)clearAccount();
+    if(phase==='account')$('accMsg').textContent='⚠ '+m.msg;
+    flushAuthWaiters();
+  }
+  else if(m.t==='loggedOut'){ clearAccount(); if(phase==='account')$('accMsg').textContent='Você saiu da conta. Dá pra jogar como convidado.'; }
+  else if(m.t==='profile'){
+    if(m.profile)applyProfile(m.profile);
+    if(m.lastMatch)$('endStats').textContent='⭐ +'+m.lastMatch.xp+' XP · '+m.lastMatch.kills+' eliminações · Nível '+(m.profile?m.profile.level:'');
+  }
+  else if(m.t==='queue'){ if(phase==='searching')renderSearch(m); }
   else if(m.t==='queueCancelled'){ if(phase==='searching')showMenu(); }
   else if(m.t==='found'){ myId=m.you; roomCode=m.code; isHost=false; matchmaking=true; roomMode=m.mode||selMode;
     syncPlayers(m.players); showFound(m.countdown||3); sfx.kill(); if(navigator.vibrate)navigator.vibrate(120); }
@@ -579,7 +667,7 @@ function onMsg(m){
     goal=m.goal; scores=m.scores; timeLeft=m.timeLeft; syncPlayers(m.players);
     const mine=players.get(myId);
     if(mine){ me.x=mine.x;me.y=0;me.z=mine.z;me.yaw=mine.team==='blue'?0:Math.PI;me.pitch=0;me.hp=100;me.alive=true;me.ammo=30; }
-    startMatchUI(); centerMsg('⚔ VALENDO!','#ffd23e'); sfx.win();
+    $('endStats').textContent=''; startMatchUI(); centerMsg('⚔ VALENDO!','#ffd23e'); sfx.win();
   }
   else if(m.t==='snap'){
     scores=m.scores; timeLeft=m.timeLeft;
@@ -629,7 +717,7 @@ function onMsg(m){
 }
 
 /* ================= TELAS ================= */
-function hideAll(){ ['menu','pass','lobby','searching','creator','pause','end','hud','controls'].forEach(id=>$(id).classList.add('hidden')); }
+function hideAll(){ ['menu','pass','lobby','searching','creator','account','pause','end','hud','controls'].forEach(id=>$(id).classList.add('hidden')); }
 function showMenu(){ phase='menu'; clearInterval(searchTimer); clearInterval(countTimer); hideAll(); $('menu').classList.remove('hidden'); firing=false; aiming=false; adsT=0; if(camera){camera.fov=HIP_FOV;camera.updateProjectionMatrix();} }
 const MODE_LABEL={solo:'👤 SOLO · 1 contra 1',duo:'👥 DUO · 2 contra 2',squad:'🪖 SQUAD · 4 contra 4'};
 function showSearching(){ phase='searching'; hideAll(); $('searching').classList.remove('hidden');
@@ -771,7 +859,7 @@ function loop(){
     camera.position.set(0,1.75,23.5); camera.lookAt(0,1.25,18);
     if(gun)gun.visible=false;
   }
-  else if(phase==='menu'||phase==='lobby'||phase==='searching'||phase==='found'){ // câmera passeando no menu
+  else if(phase==='menu'||phase==='lobby'||phase==='searching'||phase==='found'||phase==='account'){ // câmera passeando no menu
     const t=performance.now()*.00006;
     camera.position.set(Math.sin(t)*34,15,Math.cos(t)*34);
     camera.lookAt(0,2,0);
@@ -914,21 +1002,40 @@ function playerName(){ return ($('nameInput').value||'').trim().slice(0,14)||'Jo
 function init(){
   buildScene(); makeGun(); bindControls(); checkRotate(); loop();
   try{ const saved=localStorage.getItem('orvexName'); if(saved)$('nameInput').value=saved; }catch(e){}
+  renderAccount();
+  if(authToken)connect(()=>ensureAuth(()=>{}),true); // retoma a conta salva no aparelho
   $('btnPlay').onclick=()=>{ audio(); try{localStorage.setItem('orvexName',playerName());}catch(e){}
     matchmaking=true; showSearching();
-    connect(()=>{ if(phase==='searching')send({t:'queue',name:playerName(),mode:selMode,look:myLook}); }); };
+    connect(()=>ensureAuth(()=>{ if(phase==='searching')send({t:'queue',name:playerName(),mode:selMode,look:myLook}); })); };
   $('btnCancelSearch').onclick=()=>{ send({t:'cancelQueue'}); showMenu(); };
   $('btnFriends').onclick=()=>{ $('friendsRow').classList.toggle('hidden'); };
   $('btnCreate').onclick=()=>{ audio(); try{localStorage.setItem('orvexName',playerName());}catch(e){}
-    $('netStatus').textContent='Conectando…'; connect(()=>send({t:'create',name:playerName(),mode:selMode,look:myLook})); };
+    $('netStatus').textContent='Conectando…'; connect(()=>ensureAuth(()=>send({t:'create',name:playerName(),mode:selMode,look:myLook}))); };
   $('btnJoin').onclick=()=>{ audio(); const code=($('codeInput').value||'').trim().toUpperCase();
     if(code.length<4){$('netStatus').textContent='⚠ Digita o código da sala (4 letras).';return;}
     try{localStorage.setItem('orvexName',playerName());}catch(e){}
-    $('netStatus').textContent='Conectando…'; connect(()=>send({t:'join',code,name:playerName(),look:myLook})); };
+    $('netStatus').textContent='Conectando…'; connect(()=>ensureAuth(()=>send({t:'join',code,name:playerName(),look:myLook}))); };
+  $('btnAccount').onclick=()=>{ audio(); phase='account'; hideAll(); $('account').classList.remove('hidden');
+    $('accMsg').textContent=''; renderAccount();
+    if(authToken&&!socketAuthed)connect(()=>ensureAuth(()=>renderAccount()),true); };
+  $('btnAccountBack').onclick=showMenu;
+  function submitAuth(kind){
+    const username=($('accUser').value||'').trim(), password=$('accPass').value||'';
+    if(username.length<3){$('accMsg').textContent='⚠ Nome de usuário: pelo menos 3 letras.';return;}
+    if(password.length<6){$('accMsg').textContent='⚠ Senha: pelo menos 6 caracteres.';return;}
+    $('accMsg').textContent='Conectando…';
+    connect(()=>send({t:kind,username,password,look:myLook}));
+  }
+  $('btnRegister').onclick=()=>{audio();submitAuth('register');};
+  $('btnLogin').onclick=()=>{audio();submitAuth('login');};
+  $('btnLogout').onclick=()=>{ const tok=authToken; clearAccount();
+    $('accMsg').textContent='Você saiu da conta. Dá pra jogar como convidado.';
+    if(tok)connect(()=>send({t:'logout',token:tok}),true); };
   document.querySelectorAll('.modeCard').forEach(c=>{ c.onclick=()=>{ selMode=c.dataset.mode;
     document.querySelectorAll('.modeCard').forEach(x=>x.classList.toggle('sel',x===c)); sfx.hit(); }; });
   $('btnCreator').onclick=()=>{audio();showCreator();};
-  $('btnCreatorBack').onclick=()=>{saveLook();if(previewMesh){scene.remove(previewMesh);previewMesh=null;}showMenu();};
+  $('btnCreatorBack').onclick=()=>{saveLook();if(previewMesh){scene.remove(previewMesh);previewMesh=null;}showMenu();
+    if(authToken)connect(()=>ensureAuth(()=>send({t:'saveProgress',look:myLook})),true);}; // personagem salva na conta
   $('btnPass').onclick=()=>{hideAll();$('pass').classList.remove('hidden');};
   $('btnPassBack').onclick=showMenu;
   $('btnStart').onclick=()=>send({t:'start'});
