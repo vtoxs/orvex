@@ -79,10 +79,11 @@
   #pass .note{margin-top:4vmin;font-size:3vmin;color:#8b93a5}
   /* ---------- HUD ---------- */
   #hud{position:fixed;inset:0;z-index:10;pointer-events:none}
-  #cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:7vmin;height:7vmin}
-  #cross::before,#cross::after{content:'';position:absolute;background:rgba(255,255,255,.95);box-shadow:0 0 .6vmin #000}
-  #cross::before{left:50%;top:0;width:.55vmin;height:100%;transform:translateX(-50%);clip-path:polygon(0 0,100% 0,100% 34%,0 34%,0 66%,100% 66%,100% 100%,0 100%)}
-  #cross::after{top:50%;left:0;height:.55vmin;width:100%;transform:translateY(-50%);clip-path:polygon(0 0,34% 0,34% 100%,0 100%,66% 0,100% 0,100% 100%,66% 100%)}
+  #cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:8.5vmin;height:8.5vmin;z-index:5}
+  #cross::before,#cross::after{content:'';position:absolute;background:#a6ff5e;box-shadow:0 0 0 .28vmin rgba(0,0,0,.85),0 0 1.2vmin rgba(0,0,0,.6)}
+  #cross::before{left:50%;top:0;width:.85vmin;height:100%;transform:translateX(-50%);clip-path:polygon(0 0,100% 0,100% 32%,0 32%,0 68%,100% 68%,100% 100%,0 100%)}
+  #cross::after{top:50%;left:0;height:.85vmin;width:100%;transform:translateY(-50%);clip-path:polygon(0 0,32% 0,32% 100%,0 100%,68% 0,100% 0,100% 100%,68% 100%)}
+  #cross .dot{position:absolute;left:50%;top:50%;width:1.5vmin;height:1.5vmin;border-radius:50%;background:#ff3b30;border:.32vmin solid #fff;box-shadow:0 0 0 .28vmin rgba(0,0,0,.85),0 0 1.4vmin rgba(255,59,48,.9);transform:translate(-50%,-50%)}
   #hitmark{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(45deg);width:6vmin;height:6vmin;opacity:0}
   #hitmark::before,#hitmark::after{content:'';position:absolute;background:#ffd23e;box-shadow:0 0 1vmin #ff6a00}
   #hitmark::before{left:50%;top:0;width:.7vmin;height:100%;transform:translateX(-50%)}
@@ -113,14 +114,14 @@
   .roundBtn{width:14vmin;height:14vmin;border-radius:50%;background:rgba(20,26,40,.55);border:.45vmin solid rgba(255,255,255,.45);color:#fff;font-size:3vmin;font-weight:900;display:flex;align-items:center;justify-content:center;text-align:center}
   #btnJump{right:35vmin;bottom:10vmin}
   #btnAim{left:4vmin;bottom:47vmin}
-  #btnAim.on{background:rgba(255,106,0,.75);border-color:#ffd23e}
+  #btnAim.on{background:rgba(255,106,0,.92);border:.7vmin solid #ffd23e;box-shadow:0 0 3.5vmin rgba(255,160,0,.95);transform:scale(1.12)}
   #btnFire2{left:20vmin;bottom:47vmin;width:16vmin;height:16vmin;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,150,60,.9),rgba(220,60,0,.85));border:.55vmin solid rgba(255,255,255,.7);color:#fff;font-size:3.2vmin;font-weight:900;display:flex;align-items:center;justify-content:center;text-align:center;text-shadow:0 .4vmin .8vmin #000}
   #btnFire2.on{background:radial-gradient(circle at 35% 30%,#ffd23e,#ff6a00)}
   #adsSight{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:34vmin;height:34vmin;border:.7vmin solid rgba(10,14,20,.85);border-radius:50%;box-shadow:0 0 0 .35vmin rgba(255,255,255,.25),inset 0 0 6vmin rgba(0,0,0,.35);opacity:0;transition:opacity .12s;pointer-events:none}
   #adsSight::before,#adsSight::after{content:'';position:absolute;background:rgba(10,14,20,.9)}
-  #adsSight::before{left:50%;top:6%;width:.45vmin;height:88%;transform:translateX(-50%);clip-path:polygon(0 0,100% 0,100% 38%,0 38%,0 62%,100% 62%,100% 100%,0 100%)}
-  #adsSight::after{top:50%;left:6%;height:.45vmin;width:88%;transform:translateY(-50%);clip-path:polygon(0 0,38% 0,38% 100%,0 100%,62% 0,100% 0,100% 100%,62% 100%)}
-  #adsSight .dot{position:absolute;left:50%;top:50%;width:1.1vmin;height:1.1vmin;border-radius:50%;background:#ff3b30;transform:translate(-50%,-50%);box-shadow:0 0 1vmin #ff3b30}
+  #adsSight::before{left:50%;top:6%;width:.7vmin;height:88%;transform:translateX(-50%);clip-path:polygon(0 0,100% 0,100% 38%,0 38%,0 62%,100% 62%,100% 100%,0 100%)}
+  #adsSight::after{top:50%;left:6%;height:.7vmin;width:88%;transform:translateY(-50%);clip-path:polygon(0 0,38% 0,38% 100%,0 100%,62% 0,100% 0,100% 100%,62% 100%)}
+  #adsSight .dot{position:absolute;left:50%;top:50%;width:1.7vmin;height:1.7vmin;border-radius:50%;background:#ff3b30;border:.35vmin solid #fff;transform:translate(-50%,-50%);box-shadow:0 0 0 .3vmin rgba(0,0,0,.85),0 0 1.6vmin #ff3b30}
   #adsSight.on{opacity:1}
   #cross.ads{opacity:0}
   #hpBar.regen{filter:brightness(1.35);box-shadow:0 0 2vmin rgba(80,255,140,.8)}
@@ -128,7 +129,7 @@
   #cross.ads{width:4.2vmin;height:4.2vmin}
   #btnReload{right:9vmin;bottom:42vmin}
   #btnSprint{right:35vmin;bottom:26vmin}
-  #btnSprint.on{background:rgba(46,230,107,.65);border-color:#a6ff5e}
+  #btnSprint.on{background:rgba(46,230,107,.9);border:.7vmin solid #a6ff5e;box-shadow:0 0 3.5vmin rgba(80,255,140,.95);transform:scale(1.12)}
   #btnWeapon{right:35vmin;bottom:42vmin;width:15vmin;height:15vmin}
   #btnGrenade{left:38vmin;bottom:47vmin}
   #btnGrenade.on{background:rgba(255,106,0,.75);border-color:#ffd23e}
@@ -216,7 +217,7 @@
     </div>
   </div>
   <div id="entryMsg"></div>
-  <div id="entryVersion">ORVEX v2.1</div>
+  <div id="entryVersion">ORVEX v2.2</div>
 </div>
 
 <div id="menu" class="screen hidden">
@@ -257,7 +258,7 @@
   </div>
   <div id="accountStatus" class="hidden"></div>
   <div id="netStatus"></div>
-  <div id="version">ORVEX v2.1</div>
+  <div id="version">ORVEX v2.2</div>
 </div>
 
 <button id="updateChip" class="hidden">🔄 Atualização disponível</button>
@@ -343,7 +344,7 @@
   <canvas id="minimap" width="160" height="160"></canvas>
   <div id="scorebar"><span id="scoreBlue">0</span><div><div id="timer">10:00</div><div id="goal">PRIMEIRO A 20</div></div><span id="scoreRed">0</span></div>
   <div id="feed"></div>
-  <div id="cross"></div><div id="adsSight"><div class="dot"></div></div><div id="hitmark"></div>
+  <div id="cross"><div class="dot"></div></div><div id="adsSight"><div class="dot"></div></div><div id="hitmark"></div>
   <div id="centerMsg"></div>
   <div id="hpWrap"><div id="hpLabel">❤️ VIDA</div><div id="hpBarBg"><div id="hpBar"></div></div><div id="stBarBg"><div id="stBar"></div></div></div>
   <div id="ammo"><div id="weaponName">RIFLE VEX-1</div><div id="ammoNum">30 <small>/ ∞</small></div></div>
@@ -673,7 +674,7 @@ const SERVER=qs.get('server')||SERVER_URL;
    nova. Se a instalada for menor, mostra o aviso com botão ATUALIZAR.
    APP_VERSION é a versão DESTE aplicativo: trocar a cada nova versão. */
 /*__UPDATE_LOGIC_START__*/
-const APP_VERSION='2.1';
+const APP_VERSION='2.2';
 function cmpVersion(a,b){ // -1 se a<b, 0 se igual, 1 se a>b (ex.: '1.4' x '1.10')
   const pa=String(a).split('.'),pb=String(b).split('.');
   for(let i=0;i<Math.max(pa.length,pb.length);i++){
@@ -808,6 +809,11 @@ let scores={blue:0,red:0},timeLeft=600,goal=20; // partida de 10 minutos
 const me={x:0,y:0,z:MAP-8,vy:0,yaw:Math.PI,pitch:0,hp:200,alive:true,ammo:30,reloading:false,lastShot:0,regen:false};
 let firing=false,aiming=false,adsT=0,joy={x:0,y:0,id:null},lookId=null,lastLX=0,lastLY=0,keys={};
 let sprinting=false,stamina=100,exhausted=false,grenadeCount=2,knifeSwingAt=0;
+/*__TOGGLE_LOGIC_START__*/
+/* Mira e correr sao LIGA/DESLIGA (v2.2): tocar ativa e fica, tocar de
+   novo desativa; soltar o dedo nao desliga. Cansado desliga a corrida. */
+function nextToggle(on){ return !on; }
+/*__TOGGLE_LOGIC_END__*/
 const WEAPON_INFO={
   rifle:{label:'RIFLE VEX-1',btn:'🔫<br>RIFLE',mag:30,reloadMs:1300,fireMs:130,adsFov:46},
   sniper:{label:'SNIPER VEX-X',btn:'🎯<br>SNIPER',mag:5,reloadMs:2200,fireMs:950,adsFov:20},
@@ -826,7 +832,7 @@ const HIP_FOV=72; // zoom da mira depende da arma (sniper aproxima muito)
 /* Aparencia do personagem (listas fechadas; servidor valida igual) */
 const HAIR_STYLES=['Curto','Raspado','Moicano','Longo','Rabo de cavalo','Coque'];
 const HAIR_COLORS=[0x17181c,0x5a3a22,0xd9b45b,0xa84a24,0x2b6de0,0xe05aa0];
-const OUTFIT_COLORS=[0x111318,0x1d3557,0x3f4a3a,0x6b7280,0x6e1423,0x3b2d5c]; // blusa urbana: preto (referencia) e tons fechados
+const OUTFIT_COLORS=[0xff6a00,0x2563eb,0x84cc16,0xec4899,0xdc2626,0x7c3aed]; // jaqueta esportiva viva: laranja (referencia) e cores fortes
 const SKIN_TONES=[0xf2c9a4,0xe0aa7e,0xb97a4e,0x7a4a2a];
 let myLook={g:'m',hair:0,hairColor:0,outfit:0,skin:1};
 try{ const s=JSON.parse(localStorage.getItem('orvexLook')||'null'); if(s)myLook={...myLook,...s}; }catch(e){}
@@ -883,12 +889,24 @@ function flushAuthWaiters(){ const w=authWaiters; authWaiters=[]; w.forEach(f=>f
 let gun,muzzle,lastSnapSend=0,respawnAt=0,previewMesh=null,previewStage=null,menuMesh=null,menuStage=null,menuLookKey='';
 
 /*__CHARACTER_START__*/
-/* Personagem urbano estiloso (v2.0), recriado com formas leves a partir da
-   referencia do usuario (sem usar a imagem como textura): alto e atletico,
-   cabelo espetado com degrade, oculos de sol, blusa justa de manga longa,
-   cinto, calca cargo cinza com bolsos laterais, bota preta e relogio.
-   Feminino na mesma linha urbana, com silhueta e cabelos proprios.
+/* Personagem esportivo colorido (v2.2, opcao 3 escolhida pelo usuario),
+   recriado com formas leves a partir da referencia (sem usar a imagem
+   como textura): bone preto pra tras com aba laranja, jaqueta viva
+   laranja/verde-limao/roxo aberta com camiseta branca e dog tag, cargo
+   preta jogger com bolso roxo e faixa lima, tenis chunky colorido.
+   Feminino no mesmo estilo esportivo, silhueta e cabelos proprios.
    Leve pro Galaxy A16: poucos segmentos, geometrias/materiais reutilizados. */
+/* Orientacao do personagem (v2.2): o modelo e construido de frente pra
+   -Z (rosto/oculos, biqueira da bota e cano da arma em z negativo), a
+   MESMA convencao da camera (yaw=0 olha pra -Z). Logo rotation.y do
+   corpo remoto e o proprio yaw de mira, SEM somar Math.PI — somar
+   virava o boneco de costas pra quem ele estava atirando. */
+function aimDirection(yaw){ return {x:-Math.sin(yaw||0),z:-Math.cos(yaw||0)}; } // pra onde a camera/mira aponta
+function modelYawForAim(yaw){ return yaw||0; } // frente do modelo (-Z) alinhada a mira
+const JACKET_PALETTES=[ // [principal, painel, painel2] por cor da criacao
+  [0xff6a00,0xa3e635,0x7c3aed],[0x2563eb,0x22d3ee,0xff6a00],
+  [0x84cc16,0x7c3aed,0x111318],[0xec4899,0x7c3aed,0x22d3ee],
+  [0xdc2626,0xff6a00,0x111318],[0x7c3aed,0xa3e635,0xff6a00]];
 function characterProportions(fem){
   return fem
     ? {shoulder:.335,hip:.17,chest:.29,waist:.20,arm:.078,leg:.105,head:.255}
@@ -914,12 +932,16 @@ function charMat(color){
 function charGeo(key,make){ return _geoCache[key]||(_geoCache[key]=make()); }
 function makePlayerMesh(team,name,look){
   const g=new THREE.Group();
+  g.rotation.order='YXZ'; // yaw primeiro: queda da morte gira em torno do corpo ja virado
   const accent=team==='blue'?0x2b7de0:0xe03a2b;
   look=look||myLook;
   const fem=look.g==='f', P=characterProportions(fem);
-  const top=charMat(OUTFIT_COLORS[look.outfit]??0x111318);   // blusa justa (cor da criacao)
-  const cargo=charMat(0x565b63), cargoDark=charMat(0x43484f); // calca cargo cinza da referencia
-  const black=charMat(0x101216), boot=charMat(0x17191d), acc=charMat(accent);
+  const pal=JACKET_PALETTES[look.outfit]||JACKET_PALETTES[0];
+  const top=charMat(pal[0]);                    // jaqueta esportiva viva (cor da criacao)
+  const panel=charMat(pal[1]), panel2=charMat(pal[2]); // paineis coloridos da jaqueta
+  const tee=charMat(0xf5f6f8);                  // camiseta branca por baixo
+  const cargo=charMat(0x17181d), cargoDark=charMat(0x23242b); // cargo preta jogger
+  const black=charMat(0x101216), acc=charMat(accent);
   const skin=charMat(SKIN_TONES[look.skin]??0xe0aa7e);
   const hairMat=charMat(HAIR_COLORS[look.hairColor]??0x17181c);
   const lens=charMat(0x0a1420), silver=charMat(0xc9ced6), gold=charMat(0xd9a441);
@@ -938,58 +960,72 @@ function makePlayerMesh(team,name,look){
   const limb=(par,mat,x,y,z,r,len,rx,rz)=>add(par,CAP,mat,x,y,z,r,Math.max(.05,(len-2*r)/2),r,rx,0,rz);
   const disc=(par,mat,x,y,z,r,h,rx,rz)=>add(par,CYL,mat,x,y,z,r,h,r,rx,0,rz);
 
-  /* ---------- pernas longas: cargo com bolso lateral + bota ---------- */
+  /* ---------- pernas: cargo preta jogger + tenis chunky colorido ---------- */
   function makeLeg(side){
     const hip=new THREE.Group(); hip.position.set(side*P.hip,1.10,0); g.add(hip);
-    ball(hip,cargo,0,-.01,0,P.leg*1.12,1.0,.92);                    // quadril da cargo
-    limb(hip,cargo,0,-.27,0,P.leg*1.06,.58);                        // coxa larga da cargo
-    // bolso cargo lateral com tampa (marca da referencia)
-    ball(hip,cargoDark,side*(P.leg+.055),-.34,.01,.085,1.35,.95);
-    ball(hip,cargo,side*(P.leg+.065),-.24,.01,.088,.55,1.0);
-    limb(hip,cargoDark,side*.045,-.10,-P.leg*.92,.014,.17,.25,side*.5); // costura do bolso da frente
+    ball(hip,cargo,0,-.01,0,P.leg*1.14,1.0,.94);                    // quadril da cargo
+    limb(hip,cargo,0,-.27,0,P.leg*1.10,.58);                        // coxa larga jogger
+    // bolso cargo lateral roxo com tampa (referencia)
+    ball(hip,panel2,side*(P.leg+.05),-.36,.01,.088,1.30,.95);       // bolso cargo roxo
+    ball(hip,cargoDark,side*(P.leg+.06),-.26,.01,.09,.55,1.0);      // tampa do bolso
+    limb(hip,panel,side*(P.leg+.02),-.30,.06,.016,.52);             // faixa lima lateral
+    if(side<0)disc(hip,top,0,-.18,0,P.leg*1.16,.055);               // tira laranja na coxa
     const knee=new THREE.Group(); knee.position.y=-.54; hip.add(knee);
-    ball(knee,cargo,0,0,0,P.leg*.95);                               // joelho da calca
-    limb(knee,cargo,0,-.23,0,P.leg*.86,.50);                        // canela afunilando
-    disc(knee,cargoDark,0,-.43,0,P.leg*.88,.09);                    // barra franzida sobre a bota
+    ball(knee,cargo,0,0,0,P.leg*.98);                               // joelho da calca
+    limb(knee,cargo,0,-.23,0,P.leg*.90,.50);                        // canela jogger
+    disc(knee,cargoDark,0,-.43,0,P.leg*.82,.10);                    // barra elastica do jogger
     const shoe=new THREE.Group(); shoe.position.set(0,-.54,0); knee.add(shoe);
-    limb(shoe,boot,0,.10,.015,.082,.30);                            // cano alto da bota
-    disc(shoe,black,0,.22,.015,.088,.05);                           // boca da bota
-    ball(shoe,boot,0,-.015,-.085,.095,.68,1.55);                    // pe da bota
-    ball(shoe,black,0,-.065,-.085,.098,.34,1.58);                   // sola grossa
-    ball(shoe,boot,0,-.01,-.20,.07,.62,.75);                        // biqueira
-    limb(shoe,silver,0,.10,-.075,.012,.20,.15);                     // cadarco (linha clara)
+    ball(shoe,tee,0,.02,-.02,.088,.85,1.05);                        // tenis chunky branco
+    ball(shoe,tee,0,-.03,-.13,.098,.72,1.45);                       // cabedal volumoso
+    ball(shoe,tee,0,-.085,-.11,.105,.42,1.62);                      // sola grossa branca
+    ball(shoe,panel2,0,-.10,-.20,.085,.40,.85);                     // sola roxa na frente
+    ball(shoe,top,side*.075,-.02,-.10,.055,.85,1.25);               // painel laranja lateral
+    limb(shoe,top,0,.055,-.13,.014,.20,.55);                        // cadarco laranja
     return {hip,knee};
   }
   const legL=makeLeg(-1), legR=makeLeg(1);
 
-  /* ---------- tronco alto: blusa justa + cinto ---------- */
+  /* ---------- tronco: jaqueta esportiva aberta + camiseta branca ---------- */
   const torso=new THREE.Group(); torso.position.y=1.12; g.add(torso);
-  ball(torso,cargo,0,.01,0,P.waist+.045,.80,.84);                   // cintura da cargo
-  disc(torso,black,0,.105,0,P.waist+.04,.095);                      // cinto preto
-  ball(torso,silver,0,.105,-(P.waist+.035),.05,.78,.45);            // fivela prateada
-  [-.14,-.07,.07,.14].forEach(x=>limb(torso,black,x,.105,-(P.waist+.01),.016,.11)); // passadores
-  ball(torso,top,0,.22,0,P.waist+.035,1.0,.78);                     // abdomen da blusa justa
-  ball(torso,top,0,.42,0,P.chest,1.06,.74);                         // peito atletico
-  if(fem){ ball(torso,top,-.11,.44,-.15,.105,.9,.72); ball(torso,top,.11,.44,-.15,.105,.9,.72); }
-  else { ball(torso,top,-.13,.46,-.17,.13,.82,.62); ball(torso,top,.13,.46,-.17,.13,.82,.62); } // peitoral
-  add(torso,TOR,black,0,.635,0,.115,.115,1,Math.PI/2);              // gola redonda da blusa
-  ball(torso,acc,-P.chest*.55,.52,-P.chest*.68,.032,.8,.45);        // detalhe pequeno do time no peito
+  ball(torso,cargo,0,.01,0,P.waist+.05,.82,.86);                    // cintura da cargo
+  disc(torso,black,0,.10,0,P.waist+.045,.08);                       // cos com cadarco
+  ball(torso,top,0,.30,0,P.waist+.075,1.25,.86);                    // jaqueta volumosa
+  ball(torso,top,0,.50,0,P.chest+.02,.95,.80);                      // ombros da jaqueta
+  ball(torso,tee,0,.34,-P.chest*.52,P.chest*.52,1.45,.55);          // camiseta branca aberta
+  // paineis coloridos diagonais da jaqueta (limao/roxo da referencia)
+  ball(torso,panel,-P.chest*.62,.34,-P.chest*.58,.16,1.35,.42);     // painel lima esquerdo
+  ball(torso,panel2,P.chest*.64,.26,-P.chest*.55,.15,1.15,.42);     // painel roxo direito
+  limb(torso,black,-P.chest*.34,.36,-P.chest*.78,.016,.52);         // ziper esquerdo
+  limb(torso,black,P.chest*.34,.36,-P.chest*.78,.016,.52);          // ziper direito
+  disc(torso,top,0,.13,0,P.waist+.085,.09);                         // barra elastica da jaqueta
+  // costas coloridas com raio branco (quem ve de tras reconhece o estilo)
+  ball(torso,panel,0,.38,P.chest*.72,P.chest*.72,1.15,.38);         // painel lima nas costas
+  ball(torso,panel2,-P.chest*.45,.20,P.chest*.70,.14,.95,.4);       // roxo nas costas
+  limb(torso,tee,.05,.48,P.chest*.92,.022,.30,.5,.5);               // raio branco (parte 1)
+  limb(torso,tee,-.04,.30,P.chest*.92,.022,.28,.5,-.45);            // raio branco (parte 2)
+  ball(torso,top,0,.66,P.chest*.55,.17,.75,.8);                     // capuz atras do pescoco
+  // dog tag no peito
+  limb(torso,black,-.07,.56,-P.chest*.80,.009,.20,0,.42);           // corrente esq
+  limb(torso,black,.07,.56,-P.chest*.80,.009,.20,0,-.42);           // corrente dir
+  disc(torso,silver,0,.44,-P.chest*.86,.035,.07,Math.PI/2);         // dog tag prateada
+  ball(torso,acc,-P.chest*.82,.54,-P.chest*.55,.032,.8,.45);        // detalhe do time no peito
 
-  /* ---------- bracos: manga longa justa, antebraco de fora, relogio ---------- */
+  /* ---------- bracos: manga da jaqueta, faixa branca, relogio ---------- */
   function makeArm(side){
     const sh=new THREE.Group(); sh.position.set(side*P.shoulder,.56,0); torso.add(sh);
-    ball(sh,top,side*.025,.015,0,.125,1.0,.95);                     // ombro/deltoide
-    limb(sh,top,0,-.16,0,P.arm,.40);                                // manga justa (braco)
-    disc(sh,top,0,-.31,0,P.arm*1.02,.09);                           // manga arregacada no cotovelo
-    if(side<0)disc(sh,acc,0,-.10,0,P.arm*1.04,.055);                // faixa do time no braco esquerdo
-    const el=new THREE.Group(); el.position.y=-.36; sh.add(el);
+    ball(sh,top,side*.03,.02,0,.135,1.0,.98);                       // ombro da jaqueta
+    limb(sh,top,0,-.17,0,P.arm*1.12,.42);                           // manga volumosa
+    limb(sh,tee,side*P.arm*1.05,-.18,0,.02,.34);                    // faixa branca da manga
+    disc(sh,top,0,-.35,0,P.arm*1.08,.08);                           // punho elastico
+    if(side<0)disc(sh,acc,0,-.10,0,P.arm*1.16,.05);                 // faixa do time no braco esquerdo
+    const el=new THREE.Group(); el.position.y=-.38; sh.add(el);
     ball(el,skin,0,0,0,P.arm*.88);                                  // cotovelo
-    limb(el,skin,0,-.16,0,P.arm*.82,.38);                           // antebraco musculoso
-    if(side>0){ // relogio prateado no pulso direito (referencia)
-      add(el,TOR,silver,0,-.29,0,P.arm*.86,P.arm*.86,1,Math.PI/2);
-      disc(el,black,0,-.29,-P.arm*.8,.038,.025,Math.PI/2);
-    }else disc(el,black,0,-.29,0,P.arm*.85,.05);                    // pulseira escura
-    ball(el,skin,0,-.38,0,.072,.95,1.15);                           // mao
+    limb(el,skin,0,-.15,0,P.arm*.82,.36);                           // antebraco
+    if(side>0){ // relogio preto no pulso direito (referencia)
+      add(el,TOR,black,0,-.27,0,P.arm*.88,P.arm*.88,1,Math.PI/2);
+      disc(el,silver,0,-.27,-P.arm*.82,.036,.025,Math.PI/2);
+    }else disc(el,black,0,-.27,0,P.arm*.85,.05);                    // pulseira escura
+    ball(el,skin,0,-.36,0,.072,.95,1.15);                           // mao
     return {sh,el};
   }
   const armL=makeArm(-1), armR=makeArm(1);
@@ -1028,71 +1064,67 @@ function makePlayerMesh(team,name,look){
   knife.position.set(.16,.18,-.5); knife.rotation.set(.5,.2,0); knife.visible=false;
   torso.add(knife);
 
-  /* ---------- cabeca: rosto com oculos de sol ---------- */
+  /* ---------- cabeca: rosto jovem + bone pra tras ---------- */
   const head=new THREE.Group(); head.position.y=.72; torso.add(head);
   disc(head,skin,0,-.05,0,.078,.18);                                // pescoco
-  ball(head,skin,0,.16,0,P.head,1.14,.96);                          // cabeca alongada
+  ball(head,skin,0,.16,0,P.head,1.14,.96);                          // cabeca
   ball(head,skin,0,-.03,-.045,P.head*.80,.84,.84);                  // mandibula/queixo
   ball(head,skin,-P.head*.97,.15,0,.046,.85,.6);                    // orelha esq
   ball(head,skin,P.head*.97,.15,0,.046,.85,.6);                     // orelha dir
-  ball(head,gold,-P.head*1.0,.06,.01,.02,1.25,.6);                  // brinco dourado
   ball(head,skin,0,.08,-P.head*.97,.036,.82,.68);                   // nariz
-  // oculos de sol da referencia: lentes escuras, ponte e hastes
-  [-1,1].forEach(sd=>{
-    ball(head,lens,sd*.098,.205,-P.head*.92,.072,.78,.42);          // lente
-    limb(head,black,sd*P.head*.92,.225,-P.head*.42,.011,.20,Math.PI/2); // haste ate a orelha
-    limb(head,hairMat,sd*.098,.305,-P.head*.88,.014,.10,0,sd*.14);  // sobrancelha
-    if(fem)ball(head,lip,sd*.155,.045,-P.head*.82,.04,.55,.38);     // bochecha suave
+  const iris=charMat(0x3a2415);
+  [-1,1].forEach(sd=>{ // olhos vivos (olhos visiveis no estilo esportivo)
+    ball(head,tee,sd*.098,.205,-P.head*.90,.052,.95,.42);           // branco do olho
+    ball(head,iris,sd*.098,.205,-P.head*.99,.028,1.05,.35);         // iris/pupila
+    limb(head,hairMat,sd*.098,.295,-P.head*.88,.014,.105,0,sd*.16);  // sobrancelha
+    if(fem){ limb(head,black,sd*.145,.245,-P.head*.88,.008,.07,0,sd*.7); // cilios
+      }
   });
-  limb(head,black,0,.225,-P.head*.96,.011,.075,0,Math.PI/2);        // ponte dos oculos
   const mouth=add(head,charGeo('arc',()=>new THREE.TorusGeometry(1,.16,6,14,Math.PI)),
     fem?lip:charMat(0x7a4034),0,.005,-P.head*.93,.05,.05,.05,0,0,Math.PI);
 
-  /* ---------- cabelo espetado com degrade (e variantes da criacao) ---------- */
+  /* ---------- cabelo + bone preto pra tras (aba laranja atras) ---------- */
   const hs=look.hair|0, hr=P.head;
-  const fade=()=>{ // laterais raspadas do degrade
-    ball(head,hairMat,-hr*.94,.30,.02,.075,1.25,.95);
-    ball(head,hairMat,hr*.94,.30,.02,.075,1.25,.95);
-    ball(head,hairMat,0,.34,hr*.72,.16,.9,.7);
+  const sides=()=>{ // laterais do cabelo saindo do bone
+    ball(head,hairMat,-hr*.96,.26,.04,.07,1.35,.95);
+    ball(head,hairMat,hr*.96,.26,.04,.07,1.35,.95);
   };
-  const hairCap=(y,back,sy)=>ball(head,hairMat,0,y,back,hr*1.04,sy||.92,1.0);
+  const fringe=()=>{ // franja cacheada na testa, embaixo da tira do bone
+    ball(head,hairMat,-.13,.36,-hr*.78,.062,.9,.8);
+    ball(head,hairMat,-.04,.39,-hr*.84,.068,.95,.8);
+    ball(head,hairMat,.06,.38,-hr*.82,.064,.9,.8);
+  };
   const spike=(x,y,z,r,rx,rz)=>add(head,CONE,hairMat,x,y,z,r,r*3.1,r*.95,rx||-.3,0,rz||0);
-  const spikyTop=()=>{ // espetado baguncado da referencia
-    hairCap(.34,.10,.78); fade();
-    spike(-.15,.50,-hr*.55,.062,-.55,-.35); spike(-.05,.56,-hr*.62,.07,-.65,-.12);
-    spike(.06,.57,-hr*.58,.07,-.6,.14);     spike(.16,.50,-hr*.48,.06,-.5,.38);
-    spike(-.13,.55,-hr*.05,.066,-.25,-.3);  spike(0,.60,-hr*.02,.072,-.3,0);
-    spike(.13,.55,hr*.02,.064,-.2,.32);     spike(-.06,.56,hr*.42,.06,.15,-.18);
-    spike(.07,.55,hr*.45,.06,.2,.2);
-    spike(-.10,.44,-hr*.88,.05,-.85,-.2);   spike(.09,.45,-hr*.86,.05,-.8,.22); // franja espetada
-  };
-  if(hs===1){ // raspado: degrade bem curto, sem capacete
-    hairCap(.36,.08,.66); fade();
-    spike(-.07,.50,-hr*.3,.05,-.4,-.15); spike(.06,.51,-hr*.25,.052,-.4,.15);
-  }else if(hs===2){ // moicano espetado
-    hairCap(.32,.09,.74); fade();
-    for(let i=0;i<6;i++)spike(0,.58-Math.abs(i-2.5)*.035,-.22+i*.095,.068,-.45+i*.16,(i%2?.1:-.1));
-  }else if(hs===3){ // longo urbano: topo espetado + mechas caindo
-    hairCap(.34,.08,.9); fade();
-    spike(-.08,.54,-hr*.5,.06,-.55,-.2); spike(.08,.55,-hr*.45,.062,-.5,.2);
-    limb(head,hairMat,-hr*1.0,-.14,.05,.095,.82,0,.07);
-    limb(head,hairMat,hr*1.0,-.14,.05,.095,.82,0,-.07);
-    limb(head,hairMat,-.1,-.22,hr*.88,.125,.92,.1);
-    limb(head,hairMat,.1,-.22,hr*.88,.125,.92,.1);
-  }else if(hs===4){ // rabo de cavalo alto
-    hairCap(.34,.07,.9); fade();
-    spike(-.07,.53,-hr*.5,.058,-.55,-.18); spike(.08,.54,-hr*.45,.06,-.5,.2);
-    ball(head,silver,0,.46,hr*.82,.055);                            // presilha prateada
-    limb(head,hairMat,0,.04,hr*1.24,.095,.80,.34);
-    limb(head,hairMat,-.065,-.02,hr*1.2,.065,.66,.3);
-    limb(head,hairMat,.065,-.02,hr*1.2,.065,.66,.3);
-  }else if(hs===5){ // coque alto
-    hairCap(.34,.07,.9); fade();
-    spike(-.08,.52,-hr*.5,.056,-.55,-.2); spike(.09,.53,-hr*.45,.058,-.5,.22);
-    ball(head,hairMat,0,.58,hr*.45,.135);
-    limb(head,hairMat,-hr*.96,0,.06,.055,.44,0,.08);
-    limb(head,hairMat,hr*.96,0,.06,.055,.44,0,-.08);
-  }else spikyTop(); // curto = espetado da referencia
+  if(hs===1){ // raspado: laterais curtas, franja minima
+    sides();
+    ball(head,hairMat,0,.38,-hr*.72,.09,.6,.7);
+  }else if(hs===2){ // moicano saindo pela frente do bone
+    sides(); fringe();
+    for(let i=0;i<3;i++)spike(0,.52-i*.02,-hr*.75+i*.12,.055,-.5+i*.2,(i%2?.08:-.08));
+  }else if(hs===3){ // longo: mechas caindo dos lados e atras
+    sides(); fringe();
+    limb(head,hairMat,-hr*1.02,-.16,.06,.095,.86,0,.07);
+    limb(head,hairMat,hr*1.02,-.16,.06,.095,.86,0,-.07);
+    limb(head,hairMat,0,-.24,hr*.92,.17,.95,.1);
+  }else if(hs===4){ // rabo de cavalo saindo atras do bone
+    sides(); fringe();
+    ball(head,top,0,.42,hr*.95,.055);                               // presilha da cor da jaqueta
+    limb(head,hairMat,0,.02,hr*1.30,.095,.82,.34);
+    limb(head,hairMat,-.065,-.04,hr*1.26,.065,.68,.3);
+    limb(head,hairMat,.065,-.04,hr*1.26,.065,.68,.3);
+  }else if(hs===5){ // coque atras, acima da aba
+    sides(); fringe();
+    ball(head,hairMat,0,.52,hr*.62,.13);
+    limb(head,hairMat,-hr*.98,-.02,.06,.055,.46,0,.08);
+    limb(head,hairMat,hr*.98,-.02,.06,.055,.46,0,-.08);
+  }else{ sides(); fringe(); } // curto cacheado da referencia
+  // bone pra tras: copa preta, tira na frente, aba laranja apontando pra tras (+Z)
+  ball(head,black,0,.40,.06,hr*1.06,.82,1.02);                      // copa do bone
+  ball(head,black,0,.34,-hr*.62,hr*.92,.55,.55);                    // frente do bone (tira)
+  limb(head,black,0,.40,-hr*.98,.018,.20,0,Math.PI/2);              // tira ajustavel na testa
+  ball(head,top,0,.44,-hr*.95,.032,.8,.4);                          // logo laranja na tira
+  ball(head,black,0,.36,hr*1.28,.16,.28,1.15);                      // aba pra tras
+  ball(head,top,0,.335,hr*1.30,.155,.20,1.12);                      // parte de baixo laranja da aba
 
   /* ---------- placa de nome (so aliado ve) ---------- */
   const cv=document.createElement('canvas'); cv.width=256; cv.height=64;
@@ -1138,13 +1170,11 @@ function animatePlayerMesh(mesh,speed,dt,airborne){
 /*__CHARACTER_END__*/
 
 /*__VIEWMODEL_LOGIC_START__*/
-/* Arma em primeira pessoa (viewmodel) COMPACTA: fica no canto inferior
-   direito, longe da camera, sem cobrir metade da tela. A v1.7 tinha a
-   coronha/soleira a ~10cm da camera (escala .86, z=-.55, peca ate z=+.52),
-   o que virava um tubo preto gigante atravessando a tela. Agora a peca
-   mais tras fica a mais de 60cm e a arma inteira ocupa so o canto.
-   No ADS ela centraliza com a mira reflex alinhada a mira central. */
-const VIEWMODEL={scale:.62,hip:{x:.30,y:-.30,z:-.88},ads:{x:0,y:-.078,z:-.82},
+/* Arma em primeira pessoa (viewmodel) PEQUENA e BAIXA (v2.2): canto
+   inferior direito, topo bem abaixo do centro, sem cobrir a mira central
+   (dono reclamou que a mira ficava em cima da arma). Mirando (ADS) a arma
+   some e fica so o reticulo; o tiro sai do centro da mira (pitch/yaw). */
+const VIEWMODEL={scale:.52,hip:{x:.35,y:-.39,z:-.92},ads:{x:0,y:-.17,z:-.86},
   backZ:.30,frontZ:-.84,topY:.14,bottomY:-.30}; // limites locais da arma (sem escala)
 function viewmodelPose(adsT){
   const t=Math.max(0,Math.min(1,adsT||0)),H=VIEWMODEL.hip,A=VIEWMODEL.ads;
@@ -1338,7 +1368,7 @@ function ensurePlayerMesh(cur){ // salvaguarda: jogador vivo sempre tem exatamen
   if(!cur.mesh){
     cur.mesh=makePlayerMesh(cur.team,cur.name,cur.look); cur.lookKey=lk;
     cur.mesh.position.set(cur.x||0,cur.y||0,cur.z||0);
-    cur.mesh.rotation.y=(cur.tyaw||cur.yaw||0)+Math.PI;
+    cur.mesh.rotation.y=modelYawForAim(cur.tyaw||cur.yaw||0); // de frente pra onde mira
   }
   if(cur.alive&&!cur.dying)cur.mesh.visible=true;
   if(cur.alive===false&&!cur.dying)cur.mesh.visible=false;
@@ -1411,7 +1441,7 @@ function onMsg(m){
       if(s.id===myId){
         if(s.hp<me.hp){ $('dmgVin').style.opacity=1; setTimeout(()=>$('dmgVin').style.opacity=0,220); sfx.hurt(); if(navigator.vibrate)navigator.vibrate(60); }
         me.hp=s.hp; me.regen=!!s.regen; if(s.stamina!=null)stamina=s.stamina; exhausted=!!s.exhausted; if(s.grenades!=null)grenadeCount=s.grenades;
-        if(!s.alive&&me.alive){ me.alive=false; firing=false; aiming=false; $('btnFire').classList.remove('on'); $('btnFire2').classList.remove('on'); $('btnAim').classList.remove('on'); respawnAt=performance.now()+3000; centerMsg('💀 Você caiu! Voltando em 3s…','#ff7070'); }
+        if(!s.alive&&me.alive){ me.alive=false; firing=false; aiming=false; sprinting=false; $('btnFire').classList.remove('on'); $('btnFire2').classList.remove('on'); $('btnAim').classList.remove('on'); $('btnSprint').classList.remove('on'); respawnAt=performance.now()+3000; centerMsg('💀 Você caiu! Voltando em 3s…','#ff7070'); }
         if(s.alive&&!me.alive){ me.alive=true; me.x=s.x;me.z=s.z;me.y=0;me.vy=0;me.ammo=30;ammoByWeapon={rifle:30,sniper:5};grenadeCount=2;stamina=100;exhausted=false;setWeapon('rifle'); me.yaw=Math.atan2(me.x,me.z); me.pitch=0; centerMsg('🔥 De volta!','#7ec3ff'); } // renasce em lugar aleatorio
       }else{
         ensurePlayerMesh(p); // salvaguarda a cada snapshot
@@ -1476,7 +1506,7 @@ function setNetStatus(msg){ const el=$('netStatus'); if(!el)return;
   el.textContent=msg||''; el.style.opacity=msg?1:0;
   clearTimeout(netStatusTimer);
   if(msg)netStatusTimer=setTimeout(()=>{el.style.opacity=0;},4200); }
-function showMenu(){ clearTracers(); clearPreview(); refreshMenuPreview(); refreshViewport(); phase='menu'; entered=true; clearInterval(searchTimer); clearInterval(countTimer); hideAll(); $('menu').classList.remove('hidden'); firing=false; aiming=false; adsT=0; if(camera){camera.fov=HIP_FOV;camera.updateProjectionMatrix();}
+function showMenu(){ clearTracers(); clearPreview(); refreshMenuPreview(); refreshViewport(); phase='menu'; entered=true; clearInterval(searchTimer); clearInterval(countTimer); hideAll(); $('menu').classList.remove('hidden'); firing=false; aiming=false; sprinting=false; adsT=0; if(camera){camera.fov=HIP_FOV;camera.updateProjectionMatrix();}
   renderUpdateNotice(); // decisao que chegou antes do menu aparece agora (cartao ou chip)
   checkForUpdate(); } // e reconsulta (com freio de 15s) pra pegar versao que saiu com o jogo aberto
 const MODE_LABEL={solo:'👤 SOLO · 1 contra 1',duo:'👥 DUO · 2 contra 2',squad:'🪖 SQUAD · 4 contra 4'};
@@ -1587,8 +1617,9 @@ function step(dt){
   if(keys['KeyA'])mx-=1; if(keys['KeyD'])mx+=1; if(keys['KeyW'])mz-=1; if(keys['KeyS'])mz+=1;
   const len=Math.hypot(mx,mz); if(len>1){mx/=len;mz/=len;}
   const canSprint=sprinting&&!aiming&&!exhausted&&stamina>0&&me.alive&&(Math.abs(mx)>.1||Math.abs(mz)>.1);
-  if(canSprint){ stamina=Math.max(0,stamina-20*dt); if(stamina<=0)exhausted=true; }
-  else if(!sprinting){ stamina=Math.min(100,stamina+15*dt); if(exhausted&&stamina>=25)exhausted=false; }
+  if(canSprint){ stamina=Math.max(0,stamina-20*dt);
+    if(stamina<=0){ exhausted=true; sprinting=false; $('btnSprint').classList.remove('on'); } } // cansou: corrida desliga
+  else { stamina=Math.min(100,stamina+15*dt); if(exhausted&&stamina>=25)exhausted=false; }
   const speed=aiming?4.6:(canSprint?11.6:8.2),sin=Math.sin(me.yaw),cos=Math.cos(me.yaw);
   if(me.alive){
     const fx=-sin,fz=-cos,rx=cos,rz=-sin; // frente e direita conforme o yaw
@@ -1625,7 +1656,7 @@ function step(dt){
     const plate=p.mesh.userData.nameSprite;
     if(p.dying){ if(plate)plate.visible=false; // corpo cai de costas e some; nao fica de pe no mapa
       const k=Math.min(1,(performance.now()-p.deathAt)/450);
-      p.mesh.rotation.x=-Math.PI/2*k;
+      p.mesh.rotation.x=Math.PI/2*k; // cai de costas (cabeca pra tras da mira, ordem YXZ)
       p.mesh.position.set(p.x,p.y+.15*k,p.z);
       if(performance.now()-p.deathAt>950){p.mesh.visible=false;p.dying=false;p.mesh.rotation.x=0;}
       continue;
@@ -1635,7 +1666,7 @@ function step(dt){
     if(Math.hypot(p.tx-p.x,p.tz-p.z)>14){p.x=p.tx;p.y=p.ty||0;p.z=p.tz;} // respawn/teleporte
     const ox=p.x,oz=p.z;
     p.x+=(p.tx-p.x)*Math.min(1,dt*12); p.y+=((p.ty||0)-p.y)*Math.min(1,dt*12); p.z+=(p.tz-p.z)*Math.min(1,dt*12);
-    p.mesh.position.set(p.x,p.y,p.z); p.mesh.rotation.y=p.tyaw+Math.PI;
+    p.mesh.position.set(p.x,p.y,p.z); p.mesh.rotation.y=modelYawForAim(p.tyaw); // corpo/cabeca/arma pra onde mira
     const spd=dt>0?Math.hypot(p.x-ox,p.z-oz)/dt:0; // velocidade real p/ animacao de andar/correr
     p.animSpeed=(p.animSpeed||0)+(Math.min(spd,10)-(p.animSpeed||0))*Math.min(1,dt*8);
     animatePlayerMesh(p.mesh,p.animSpeed,dt,p.y>.25);
@@ -1748,20 +1779,18 @@ function bindControls(){
   }
   function press(role){
     if(role==='fire'){firing=true;$('btnFire').classList.add('on');$('btnFire2').classList.add('on');shoot();}
-    else if(role==='aim'){aiming=true;$('btnAim').classList.add('on');}
+    else if(role==='aim'){aiming=nextToggle(aiming);$('btnAim').classList.toggle('on',aiming);sfx.hit();}
     else if(role==='jump'){if(me.alive&&me.y<=groundHeightAt(MAP_DATA,me.x,me.z,me.y)+.01){me.vy=8.4;sfx.jump();}}
     else if(role==='reload'){reload();}
-    else if(role==='sprint'){sprinting=true;$('btnSprint').classList.add('on');}
+    else if(role==='sprint'){sprinting=nextToggle(sprinting);$('btnSprint').classList.toggle('on',sprinting);sfx.hit();}
     else if(role==='weapon'){cycleWeapon();}
     else if(role==='grenade'){throwGrenade();}
-    else if(role==='pause'){if(phase==='playing'){phase='paused';$('pause').classList.remove('hidden');firing=false;aiming=false;joy.x=0;joy.y=0;knob.style.transform='translate(-50%,-50%)';$('btnFire').classList.remove('on');$('btnFire2').classList.remove('on');$('btnAim').classList.remove('on');touches.clear();}}
+    else if(role==='pause'){if(phase==='playing'){phase='paused';$('pause').classList.remove('hidden');firing=false;aiming=false;sprinting=false;joy.x=0;joy.y=0;knob.style.transform='translate(-50%,-50%)';$('btnFire').classList.remove('on');$('btnFire2').classList.remove('on');$('btnAim').classList.remove('on');$('btnSprint').classList.remove('on');touches.clear();}}
   }
   function release(role){
     if(role==='fire'&&![...touches.values()].some(x=>x.role==='fire')){firing=false;$('btnFire').classList.remove('on');$('btnFire2').classList.remove('on');}
-    if(role==='aim'&&![...touches.values()].some(x=>x.role==='aim')){aiming=false;$('btnAim').classList.remove('on');}
     if(role==='joy'&&![...touches.values()].some(x=>x.role==='joy')){joy.id=null;joy.x=0;joy.y=0;knob.style.transform='translate(-50%,-50%)';}
     if(role==='look')lookId=null;
-    if(role==='sprint'&&![...touches.values()].some(x=>x.role==='sprint')){sprinting=false;$('btnSprint').classList.remove('on');}
   }
   addEventListener('touchstart',e=>{
     if(phase!=='playing')return; // menu/lobby usam clique normal
@@ -1806,10 +1835,10 @@ function bindControls(){
   addEventListener('keyup',e=>keys[e.code]=false);
   let mouseDown=false;
   addEventListener('mousedown',e=>{if(phase==='playing'&&e.target===renderer.domElement){
-    if(e.button===2){aiming=true;$('btnAim').classList.add('on');}
+    if(e.button===2){aiming=nextToggle(aiming);$('btnAim').classList.toggle('on',aiming);}
     else{mouseDown=true;lastLX=e.clientX;lastLY=e.clientY;}}});
   addEventListener('mousemove',e=>{if(mouseDown){const sens=aiming?.0022:.004;me.yaw-=(e.clientX-lastLX)*sens;me.pitch=clamp(me.pitch-(e.clientY-lastLY)*sens,-1.2,1.2);lastLX=e.clientX;lastLY=e.clientY;}});
-  addEventListener('mouseup',e=>{if(e.button===2){aiming=false;$('btnAim').classList.remove('on');}mouseDown=false;});
+  addEventListener('mouseup',e=>{mouseDown=false;}); // mira e toggle: soltar nao desliga
   addEventListener('contextmenu',e=>{if(phase==='playing')e.preventDefault();});
 }
 
