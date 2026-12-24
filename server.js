@@ -1,5 +1,6 @@
-// ORVEX — servidor multiplayer online (time contra time, 4 contra 4)
-// Salas com código de 4 letras, máximo 4 jogadores por partida (2 por time), sem robôs.
+// ORVEX — servidor multiplayer online (time contra time)
+// Matchmaking automático por modo (Solo/Duo/Squad) com botão JOGAR; sala privada
+// por código continua como opção secundária pra jogar com amigos. Sem robôs.
 // Servidor autoritativo: vida, dano, placar, respawn e fim de partida validados aqui.
 'use strict';
 const http = require('http');
@@ -11,6 +12,8 @@ const PORT = process.env.PORT || 3000;
 const GOAL = parseInt(process.env.ORVEX_GOAL || '20', 10);       // eliminações pra vencer
 const MATCH_TIME = parseInt(process.env.ORVEX_TIME || '180', 10); // segundos
 const MODES = { solo: 1, duo: 2, squad: 4 }; // jogadores por time em cada modo
+const QUEUE_WAIT_MS = parseInt(process.env.ORVEX_QUEUE_WAIT_MS || '12000', 10); // espera p/ começar com mínimo jogável
+const COUNTDOWN_MS = parseInt(process.env.ORVEX_COUNTDOWN_MS || '3000', 10);   // contagem ao achar partida
 const MAP = 56;
 const FIRE_MS = 110;          // intervalo mínimo entre tiros
 const DMG_BODY = 34, DMG_HEAD = 60;
@@ -34,11 +37,13 @@ const server = http.createServer((req, res) => {
     });
   } else if (req.url === '/health') {
     res.writeHead(200, {'Content-Type':'application/json'});
-    res.end(JSON.stringify({ ok: true, game: 'ORVEX', rooms: rooms.size }));
+    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '1.1', rooms: rooms.size,
+      queues: Object.fromEntries(Object.entries(queues).map(([m,q])=>[m,q.length])) }));
   } else { res.writeHead(404); res.end(); }
 });
 
 const rooms = new Map(); // code -> room
+const queues = { solo: [], duo: [], squad: [] }; // filas de matchmaking por modo (FIFO)
 let nextId = 1;
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 function makeCode(){
@@ -71,6 +76,7 @@ function pickTeam(room){
   return null;
 }
 function startMatch(room){
+  if(room.countdownTimer){clearTimeout(room.countdownTimer);room.countdownTimer=null;}
   room.phase='playing'; room.scores={blue:0,red:0}; room.endsAt=Date.now()+MATCH_TIME*1000;
   const idx={blue:0,red:0};
   for(const p of room.players.values()){
@@ -87,6 +93,90 @@ function endMatch(room){
   broadcast(room,{t:'end',winner,scores:room.scores});
   sendLobby(room);
 }
+
+// ---------- Matchmaking automático (botão JOGAR) ----------
+function queueInfo(mode){
+  return {t:'queue',mode,count:queues[mode].length,needed:MODES[mode]*2,
+    waitMs:QUEUE_WAIT_MS};
+}
+function notifyQueue(mode){
+  const info=JSON.stringify(queueInfo(mode));
+  for(const e of queues[mode]) if(e.player.ws.readyState===1) e.player.ws.send(info);
+}
+function removeFromQueue(player, notify=true){
+  const mode=player.queueMode; if(!mode) return false;
+  const q=queues[mode], i=q.findIndex(e=>e.player===player);
+  if(i>=0) q.splice(i,1);
+  player.queueMode=null; player.queueSince=0;
+  if(notify) notifyQueue(mode);
+  return i>=0;
+}
+function formMatch(mode, entries){
+  const room={code:makeCode(),mode,teamSize:MODES[mode],players:new Map(),
+    hostId:entries[0].player.id,phase:'countdown',scores:{blue:0,red:0},endsAt:0,
+    matchmaking:true,countdownTimer:null};
+  rooms.set(room.code,room);
+  entries.forEach((e,i)=>{
+    const player=e.player;
+    player.queueMode=null; player.queueSince=0;
+    player.team=(i%2===0)?'blue':'red'; // alterna na fila = times equilibrados
+    player.room=room;
+    const sp=spawnFor(player.team, Math.floor(i/2));
+    player.x=sp.x; player.y=0; player.z=sp.z; player.yaw=sp.yaw;
+    player.hp=100; player.alive=true; player.respawnAt=0;
+    room.players.set(player.id,player);
+  });
+  for(const p of room.players.values()){
+    if(p.ws.readyState===1) p.ws.send(JSON.stringify({t:'found',mode,code:room.code,
+      teamSize:room.teamSize,you:p.id,host:false,matchmaking:true,
+      countdown:Math.round(COUNTDOWN_MS/100)/10,players:publicPlayers(room)}));
+  }
+  room.countdownTimer=setTimeout(()=>{
+    room.countdownTimer=null;
+    if(room.phase!=='countdown')return;
+    const {b,r}=teamCounts(room);
+    if(b>=1&&r>=1&&Math.abs(b-r)<=1){ startMatch(room); return; }
+    // alguém caiu na contagem e quebrou o equilíbrio: devolve todo mundo pra fila (frente)
+    const back=[...room.players.values()];
+    rooms.delete(room.code);
+    for(const p of back){ p.room=null; }
+    const now=Date.now();
+    queues[mode]=back.map(p=>{p.queueMode=mode;p.queueSince=now;return{player:p,since:now};})
+      .concat(queues[mode]);
+    for(const p of back) if(p.ws.readyState===1)
+      p.ws.send(JSON.stringify({t:'err',msg:'Um jogador saiu. Procurando de novo…'}));
+    notifyQueue(mode); tryMatch(mode);
+  },COUNTDOWN_MS);
+}
+function tryMatch(mode){
+  const q=queues[mode], needed=MODES[mode]*2;
+  // limpa desconectados antes de formar
+  for(let i=q.length-1;i>=0;i--) if(q[i].player.ws.readyState!==1){
+    q[i].player.queueMode=null; q.splice(i,1);
+  }
+  if(q.length>=needed){
+    const entries=q.splice(0,needed);
+    notifyQueue(mode);
+    formMatch(mode,entries);
+    return true;
+  }
+  // mínimo jogável: pelo menos 1x1, número par (equilibrado) e espera curta cumprida
+  if(q.length>=2 && q.length%2===0 && Date.now()-q[0].since>=QUEUE_WAIT_MS){
+    const entries=q.splice(0,q.length);
+    notifyQueue(mode);
+    formMatch(mode,entries);
+    return true;
+  }
+  return false;
+}
+function enqueue(player,mode){
+  removeFromQueue(player,false);
+  player.queueMode=mode; player.queueSince=Date.now();
+  queues[mode].push({player,since:player.queueSince});
+  notifyQueue(mode);
+  tryMatch(mode);
+}
+
 function lineBlocked(a,b){
   const steps=28;
   for(let i=1;i<steps;i++){
@@ -144,12 +234,25 @@ function handleShoot(room, shooter, m){
 
 const wss=new WebSocketServer({server});
 wss.on('connection',ws=>{
-  const player={id:nextId++,ws,name:'Jogador',team:'blue',x:0,y:0,z:0,yaw:0,pitch:0,hp:100,alive:true,lastShot:0,respawnAt:0,room:null};
+  const player={id:nextId++,ws,name:'Jogador',team:'blue',x:0,y:0,z:0,yaw:0,pitch:0,hp:100,alive:true,lastShot:0,respawnAt:0,room:null,queueMode:null,queueSince:0};
   const send=o=>{if(ws.readyState===1)ws.send(JSON.stringify(o));};
   ws.on('message',raw=>{
     let m; try{m=JSON.parse(raw);}catch(e){return;}
-    if(m.t==='create'||m.t==='join'){
+    if(m.t==='queue'){
+      const mode=MODES[m.mode]?m.mode:'squad';
+      player.name=String(m.name||'Jogador').slice(0,14)||'Jogador';
+      if(player.room)leave(); // saiu da partida anterior pra procurar outra
+      enqueue(player,mode);
+    }
+    else if(m.t==='cancelQueue'){
+      const qm=player.queueMode;
+      removeFromQueue(player);
+      send({t:'queueCancelled'});
+      if(qm)tryMatch(qm); // sair pode deixar número par pra quem ficou
+    }
+    else if(m.t==='create'||m.t==='join'){
       if(player.room)return;
+      removeFromQueue(player);
       player.name=String(m.name||'Jogador').slice(0,14)||'Jogador';
       let room;
       if(m.t==='create'){
@@ -191,6 +294,7 @@ wss.on('connection',ws=>{
     else if(m.t==='leave'){ leave(); }
   });
   function leave(){
+    removeFromQueue(player);
     const room=player.room; if(!room)return;
     room.players.delete(player.id); player.room=null;
     if(room.players.size===0){rooms.delete(room.code);return;}
@@ -199,6 +303,7 @@ wss.on('connection',ws=>{
       const {b,r}=teamCounts(room);
       if(b===0||r===0)endMatch(room);
     }
+    // na contagem do matchmaking, o timer decide (começa equilibrado ou volta pra fila)
     sendLobby(room);
   }
   ws.on('close',leave);
@@ -208,6 +313,7 @@ wss.on('connection',ws=>{
 // loop do servidor: snapshots, respawn, fim por tempo
 setInterval(()=>{
   const now=Date.now();
+  for(const mode of Object.keys(queues)) if(queues[mode].length) tryMatch(mode);
   for(const room of rooms.values()){
     if(room.phase!=='playing')continue;
     for(const p of room.players.values()){
@@ -223,4 +329,4 @@ setInterval(()=>{
   }
 },66);
 
-server.listen(PORT,()=>console.log('ORVEX servidor na porta '+PORT+' (solo/duo/squad, meta '+GOAL+')'));
+server.listen(PORT,()=>console.log('ORVEX servidor na porta '+PORT+' (matchmaking solo/duo/squad, meta '+GOAL+')'));
