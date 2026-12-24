@@ -1,0 +1,1 @@
+{"dependencies":{"ws":"^8.23.4"},"description":"ORVEX: jogo de tiro em primeira pessoa online, time contra time 4 contra 4, salas por código. Servidor autoritativo.","engines":{"node":">=18"},"main":"server.js","name":"orvex-server","scripts":{"start":"node server.js"},"version":"1.0.0"}
