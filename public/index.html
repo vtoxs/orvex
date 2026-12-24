@@ -182,7 +182,7 @@
   #searchInfo{font-size:4vmin;color:#ffd9b8;font-weight:800;margin-top:2.5vmin;text-align:center;line-height:1.6}
   #searchMode{font-size:3.6vmin;color:#ffb37a;font-weight:900;margin-top:1vmin}
   #countBig{font-size:20vmin;font-weight:900;color:#ffb020;text-shadow:0 0 5vmin rgba(255,140,0,.6);line-height:1}
-  #creator{background:linear-gradient(90deg,rgba(5,8,14,.04) 0%,rgba(5,8,14,.10) 34%,rgba(5,8,14,.78) 52%,rgba(5,8,14,.94) 100%);justify-content:center;align-items:flex-end;padding:2vmin 3vw 2.5vmin 0}
+  #creator{background:linear-gradient(90deg,rgba(5,8,14,.18) 0%,rgba(5,8,14,.30) 34%,rgba(5,8,14,.86) 52%,rgba(5,8,14,.96) 100%);justify-content:center;align-items:flex-end;padding:2vmin 3vw 2.5vmin 0}
   #creator h2{font-size:6vmin;font-weight:900;letter-spacing:.05em;text-shadow:0 .4vmin 1vmin #000;margin-bottom:1vmin;width:63vw;text-align:center}
   #crRows{width:63vw}
   #creator .menuBtns{width:63vw;justify-content:center}
@@ -250,7 +250,7 @@
     <button class="smallBtn" id="btnEntryGuest">👤 ENTRAR COMO CONVIDADO</button>
   </div>
   <div id="entryMsg"></div>
-  <div id="entryVersion">ORVEX v2.5</div>
+  <div id="entryVersion">ORVEX v2.6</div>
 </div>
 
 <div id="menu" class="screen hidden">
@@ -291,7 +291,7 @@
   </div>
   <div id="accountStatus" class="hidden"></div>
   <div id="netStatus"></div>
-  <div id="version">ORVEX v2.5</div>
+  <div id="version">ORVEX v2.6</div>
 </div>
 
 <button id="updateChip" class="hidden">🔄 ATUALIZAR AGORA</button>
@@ -343,6 +343,7 @@
       <button class="bigBtn" id="btnRegister" style="font-size:4.2vmin;padding:2.2vmin 6vmin">CRIAR CONTA</button>
       <button class="smallBtn" id="btnLogin">ENTRAR</button>
     </div>
+    <button class="smallBtn" id="btnGuestLogout">SAIR / TROCAR DE CONTA</button>
   </div>
   <div id="accountLogged" class="hidden" style="display:flex;flex-direction:column;align-items:center;gap:2vmin;margin-top:3.5vmin">
     <div id="accName" style="font-size:5.5vmin;font-weight:900;color:#ffb020"></div>
@@ -804,7 +805,7 @@ const SERVER=qs.get('server')||SERVER_URL;
    nova. Se a instalada for menor, mostra o aviso com botão ATUALIZAR.
    APP_VERSION é a versão DESTE aplicativo: trocar a cada nova versão. */
 /*__UPDATE_LOGIC_START__*/
-const APP_VERSION='2.5';
+const APP_VERSION='2.6';
 function cmpVersion(a,b){ // -1 se a<b, 0 se igual, 1 se a>b (ex.: '1.4' x '1.10')
   const pa=String(a).split('.'),pb=String(b).split('.');
   for(let i=0;i<Math.max(pa.length,pb.length);i++){
@@ -915,18 +916,46 @@ function shouldShowNamePlate(myTeam,playerTeam,alive,lay){
 /*__NAMEPLATE_LOGIC_END__*/
 
 /* ================= TELA DE ENTRADA =================
-   Primeira tela ao abrir: criar conta, entrar, Google (em breve) ou
-   convidado. So depois de entrar aparece o menu com o botao JOGAR.
-   Quem tem sessao salva entra direto no menu (botao Continuar como <nome>
-   fica de reserva se a conexao falhar). */
+   Primeira tela ao abrir: criar conta, entrar, Google ou convidado.
+   Sessao lembrada (v2.6): entrou uma vez (Google, conta ou convidado),
+   o jogo guarda no aparelho e nas proximas aberturas entra DIRETO no
+   menu, sem pedir login de novo. So volta pra entrada se tocar em
+   SAIR/TROCAR DE CONTA ou se a sessao expirar de verdade no servidor.
+   No app Android o guardado fica no armazenamento nativo (OrvexStore,
+   SharedPreferences), que sobrevive a fechar o app e a atualizar por
+   cima; o localStorage do WebView em file:// fica de reserva/espelho. */
 /*__ENTRY_LOGIC_START__*/
 const GOOGLE_LOGIN_MSG='Abrindo o login do Google no navegador… escolhe sua conta lá e volta pro jogo. A senha do Google nunca é pedida aqui dentro.';
+function makeStore(nativeStore,webStore){ // nativo manda; web e reserva e migra pro nativo
+  const get=(st,k)=>{ try{ const v=st&&st.getItem?st.getItem(k):(st&&st.get?st.get(k):null);
+    return (v===undefined||v==='')?null:v; }catch(e){ return null; } };
+  const set=(st,k,v)=>{ try{ if(st&&st.setItem)st.setItem(k,v); else if(st&&st.set)st.set(k,v); }catch(e){} };
+  const remove=(st,k)=>{ try{ if(st&&st.removeItem)st.removeItem(k); else if(st&&st.remove)st.remove(k); }catch(e){} };
+  return {
+    get(k){ const n=get(nativeStore,k); if(n!==null)return n;
+      const w=get(webStore,k);
+      if(w!==null&&nativeStore)set(nativeStore,k,w); // migra o que ja estava no WebView
+      return w; },
+    set(k,v){ set(nativeStore,k,String(v)); set(webStore,k,String(v)); },
+    remove(k){ remove(nativeStore,k); remove(webStore,k); },
+  };
+}
+const store=makeStore(
+  (typeof OrvexStore!=='undefined'?OrvexStore:null),
+  (typeof localStorage!=='undefined'?localStorage:null));
 function entryDecision(st){ // funcao pura, testavel
   st=st||{};
   if(st.account)return {screen:'menu',action:'enter',continueLabel:''};
+  if(st.hasToken&&st.hasProfile)return {screen:'menu',action:'resume-instant',continueLabel:''}; // ja logado: direto
+  if(st.guest)return {screen:'menu',action:'guest-instant',continueLabel:''}; // convidado lembrado: direto
   if(st.hasToken&&st.savedName)return {screen:'entry',action:'resume',continueLabel:'▶ CONTINUAR COMO '+st.savedName};
   if(st.hasToken)return {screen:'entry',action:'resume',continueLabel:'▶ CONTINUAR NA MINHA CONTA'};
   return {screen:'entry',action:'choose',continueLabel:''};
+}
+function validCachedProfile(p){ // perfil guardado no aparelho so vale se tiver a forma certa
+  return !!(p&&typeof p.username==='string'&&p.username&&p.stats&&
+    typeof p.stats.wins==='number'&&typeof p.stats.kills==='number'&&
+    typeof p.level==='number'&&typeof p.xp==='number'&&typeof p.nextLevelXp==='number');
 }
 function socialLogin(provider){ // login social de verdade (Google via navegador)
   if(provider==='google')return {ok:true,provider:'google',msg:GOOGLE_LOGIN_MSG};
@@ -934,7 +963,7 @@ function socialLogin(provider){ // login social de verdade (Google via navegador
 }
 /*__ENTRY_LOGIC_END__*/
 let entered=false,entryAuthMode='register',savedAccountName=null;
-try{ savedAccountName=localStorage.getItem('orvexAccountName')||null; }catch(e){}
+savedAccountName=store.get('orvexAccountName');
 
 /* ================= ESTADO ================= */
 let ws=null,myId=null,roomCode=null,isHost=false,phase='entry',selMode='squad',roomMode='squad',matchmaking=false,searchStart=0,searchTimer=null,countTimer=null; // menu|searching|lobby|found|playing|ended|paused
@@ -993,23 +1022,36 @@ const HAIR_COLORS=[0x17181c,0x5a3a22,0xd9b45b,0xa84a24,0x2b6de0,0xe05aa0];
 const OUTFIT_COLORS=[0xff6a00,0x2563eb,0x84cc16,0xec4899,0xdc2626,0x7c3aed]; // jaqueta esportiva viva: laranja (referencia) e cores fortes
 const SKIN_TONES=[0xf2c9a4,0xe0aa7e,0xb97a4e,0x7a4a2a];
 let myLook={g:'m',hair:0,hairColor:0,outfit:0,skin:1};
-try{ const s=JSON.parse(localStorage.getItem('orvexLook')||'null'); if(s)myLook={...myLook,...s}; }catch(e){}
-function saveLook(){ try{localStorage.setItem('orvexLook',JSON.stringify(myLook));}catch(e){} }
-/* Conta do jogador: token salvo no aparelho, progresso salvo no servidor */
+try{ const s=JSON.parse(store.get('orvexLook')||'null'); if(s)myLook={...myLook,...s}; }catch(e){}
+function saveLook(){ store.set('orvexLook',JSON.stringify(myLook)); }
+/* Conta do jogador: sessao lembrada no aparelho (token + perfil em cache),
+   progresso salvo no servidor. Abrir o jogo com sessao guardada entra
+   direto no menu; o servidor confirma/renova a sessao em segundo plano. */
 let account=null,authToken=null,socketAuthed=false,authWaiters=[],authPendingTimer=null;
-try{ authToken=localStorage.getItem('orvexToken')||null; }catch(e){}
+authToken=store.get('orvexToken');
+let cachedProfile=null;
+try{ const p=JSON.parse(store.get('orvexProfile')||'null'); if(validCachedProfile(p))cachedProfile=p; }catch(e){}
+let guestRemembered=store.get('orvexGuest')==='1';
+function saveSession(token,profile,sessionExpires){
+  if(token){ authToken=token; store.set('orvexToken',token); }
+  if(sessionExpires)store.set('orvexSessionExpires',String(sessionExpires));
+  if(profile&&validCachedProfile(profile)){ cachedProfile=profile; store.set('orvexProfile',JSON.stringify(profile)); }
+  guestRemembered=false; store.remove('orvexGuest'); // conta de verdade substitui o convidado
+}
 function applyProfile(profile){
   account=profile;
   if(profile.look){ myLook={...myLook,...profile.look}; saveLook(); }
   $('nameInput').value=profile.username; $('nameInput').disabled=true;
   savedAccountName=profile.username;
-  try{localStorage.setItem('orvexName',profile.username);localStorage.setItem('orvexAccountName',profile.username);}catch(e){}
+  store.set('orvexName',profile.username); store.set('orvexAccountName',profile.username);
+  if(validCachedProfile(profile)){ cachedProfile=profile; store.set('orvexProfile',JSON.stringify(profile)); }
   renderAccount();
   if(phase==='menu')refreshMenuPreview();
 }
-function clearAccount(){
-  account=null; authToken=null; socketAuthed=false;
-  try{localStorage.removeItem('orvexToken');}catch(e){}
+function clearAccount(){ // sair/expirar: apaga a sessao guardada, proxima abertura pede entrada
+  account=null; authToken=null; socketAuthed=false; cachedProfile=null; guestRemembered=false;
+  store.remove('orvexToken'); store.remove('orvexProfile');
+  store.remove('orvexSessionExpires'); store.remove('orvexGuest');
   $('nameInput').disabled=false;
   renderAccount();
 }
@@ -1029,9 +1071,10 @@ function renderAccount(){
     const s=account.stats;
     $('accStats').innerHTML='⚔ Partidas: '+s.matches+' &nbsp; 🏆 Vitórias: '+s.wins+'<br>🎯 Eliminações: '+s.kills+' &nbsp; 💀 Mortes: '+s.deaths;
   }else{
+    const guestName=store.get('orvexName');
     st.textContent='👤 Convidado — progresso não salva';
-    $('profileName').textContent='👤 Convidado';
-    $('profileStats').textContent='Progresso não salva — cria uma conta';
+    $('profileName').textContent='👤 '+(guestName||'Convidado');
+    $('profileStats').textContent='Convidado — progresso não salva, cria uma conta';
     $('nameInput').classList.remove('hidden');
     $('accountGuest').classList.remove('hidden');
     $('accountLogged').classList.add('hidden');
@@ -1047,12 +1090,17 @@ function flushAuthWaiters(){ const w=authWaiters; authWaiters=[]; w.forEach(f=>f
 let gun,muzzle,lastSnapSend=0,respawnAt=0,previewMesh=null,previewStage=null,menuMesh=null,menuStage=null,menuLookKey='';
 
 /*__CHARACTER_START__*/
-/* Personagem esportivo colorido (opcao 3), semi-realista estilizado
-   (v2.4): proporcoes humanas atleticas, rosto com tracos definidos,
-   roupa em camadas com sombreamento (tons claros/escuros da mesma cor),
-   cabelo com volume. Continua formas leves reutilizadas pro Galaxy A16:
-   nao e modelo profissional esculpido/texturizado, e o limite honesto
-   desta rota sem pesar nem baixar arquivo 3D externo. */
+/* Personagem esportivo colorido (opcao 3), corpo refeito na v2.6 a
+   pedido do dono ("skin muito bugada", jaqueta inchada, perna fina,
+   circulo estranho nas costas, bone cobrindo a cabeca): proporcoes
+   humanas realistas estilizadas (semi-realista estilizado) — cabeca no tamanho certo, pescoco,
+   ombros, bracos com musculo e articulacao natural, tronco, quadril,
+   pernas e pes proporcionais, roupa vestindo o corpo sem inchar,
+   costas limpas sem peca solta, rosto visivel embaixo do bone.
+   Vale pra previa, menu e partida, masculino e feminino. Continua
+   formas leves reutilizadas pro Galaxy A16: nao e modelo profissional
+   esculpido/texturizado, e o limite honesto desta rota sem pesar nem
+   baixar arquivo 3D externo. */
 /* Orientacao do personagem (v2.2): o modelo e construido de frente pra
    -Z (rosto/oculos, biqueira da bota e cano da arma em z negativo), a
    MESMA convencao da camera (yaw=0 olha pra -Z). Logo rotation.y do
@@ -1066,8 +1114,8 @@ const JACKET_PALETTES=[ // [principal, painel, painel2] por cor da criacao
   [0xdc2626,0xff6a00,0x111318],[0x7c3aed,0xa3e635,0xff6a00]];
 function characterProportions(fem){ // humano atletico: ombro largo, cintura fina, cabeca menor
   return fem
-    ? {shoulder:.35,hip:.175,chest:.295,waist:.185,arm:.075,leg:.10,head:.232}
-    : {shoulder:.42,hip:.16,chest:.34,waist:.21,arm:.085,leg:.11,head:.24};
+    ? {shoulder:.33,hip:.17,chest:.27,waist:.175,arm:.068,leg:.115,head:.228}
+    : {shoulder:.40,hip:.155,chest:.315,waist:.195,arm:.078,leg:.125,head:.235};
 }
 function walkPose(phase,move){ // move: 0 parado .. 1 correndo
   const m=Math.max(0,Math.min(1,move||0)), s=Math.sin(phase), c=Math.cos(phase);
@@ -1099,7 +1147,7 @@ function makePlayerMesh(team,name,look){
   const topDark=charMat(pal[0],.62), topLight=charMat(pal[0],1.22); // sombra/luz da jaqueta
   const panel=charMat(pal[1]), panel2=charMat(pal[2]); // paineis coloridos da jaqueta
   const tee=charMat(0xf5f6f8), teeShade=charMat(0xd8dde6); // camiseta branca + sombra
-  const cargo=charMat(0x1b1c22), cargoDark=charMat(0x2a2b33), cargoLight=charMat(0x34363f);
+  const cargo=charMat(0x26272f), cargoDark=charMat(0x191a20), cargoLight=charMat(0x3d404c); // calca com luz/sombra, nao some no escuro
   const black=charMat(0x101216), acc=charMat(accent);
   const skinTone=SKIN_TONES[look.skin]??0xe0aa7e;
   const skin=charMat(skinTone), skinShade=charMat(skinTone,.82), skinLight=charMat(skinTone,1.1);
@@ -1124,53 +1172,55 @@ function makePlayerMesh(team,name,look){
   /* ---------- pernas: cargo preta jogger + tenis chunky colorido ---------- */
   function makeLeg(side){
     const hip=new THREE.Group(); hip.position.set(side*P.hip,1.10,0); g.add(hip);
-    ball(hip,cargo,0,-.01,0,P.leg*1.14,1.0,.94);                    // quadril da cargo
-    limb(hip,cargo,0,-.27,0,P.leg*1.08,.58);                        // coxa jogger
-    ball(hip,cargoLight,0,-.25,-P.leg*.55,P.leg*.92,1.55,.62);      // musculo da coxa (luz)
-    // bolso cargo lateral roxo com tampa (referencia)
-    ball(hip,panel2,side*(P.leg+.05),-.36,.01,.088,1.30,.95);       // bolso cargo roxo
-    ball(hip,cargoDark,side*(P.leg+.06),-.26,.01,.09,.55,1.0);      // tampa do bolso
-    limb(hip,panel,side*(P.leg+.02),-.30,.06,.016,.52);             // faixa lima lateral
-    if(side<0)disc(hip,top,0,-.18,0,P.leg*1.16,.055);               // tira laranja na coxa
+    ball(hip,cargo,0,-.01,0,P.leg*1.08,.95,.88);                    // quadril da cargo
+    limb(hip,cargo,0,-.27,0,P.leg*1.02,.58);                        // coxa proporcional ao tronco
+    ball(hip,cargoLight,0,-.24,-P.leg*.48,P.leg*.82,1.45,.55);      // musculo da coxa (luz)
+    // bolso cargo lateral roxo com tampa (referencia), rente a perna
+    ball(hip,panel2,side*(P.leg*.92),-.36,.01,.07,1.25,.9);         // bolso cargo roxo
+    ball(hip,cargoDark,side*(P.leg*.96),-.27,.01,.072,.5,.95);      // tampa do bolso
+    limb(hip,panel,side*(P.leg*.98),-.30,.055,.013,.5);             // faixa lima lateral
+    if(side<0)disc(hip,top,0,-.18,0,P.leg*1.08,.05);                // tira laranja na coxa
     const knee=new THREE.Group(); knee.position.y=-.54; hip.add(knee);
-    ball(knee,cargo,0,0,0,P.leg*.98);                               // joelho da calca
-    limb(knee,cargo,0,-.23,0,P.leg*.88,.50);                        // canela jogger
-    ball(knee,cargoLight,0,-.16,P.leg*.5,P.leg*.8,1.35,.6);         // panturrilha
-    disc(knee,cargoDark,0,-.43,0,P.leg*.82,.10);                    // barra elastica do jogger
+    ball(knee,cargo,0,0,0,P.leg*.9);                                // joelho da calca
+    limb(knee,cargo,0,-.23,0,P.leg*.8,.50);                         // canela proporcional
+    ball(knee,cargoLight,0,-.15,P.leg*.42,P.leg*.72,1.3,.55);       // panturrilha
+    disc(knee,cargoDark,0,-.43,0,P.leg*.76,.09);                    // barra elastica do jogger
     const shoe=new THREE.Group(); shoe.position.set(0,-.54,0); knee.add(shoe);
-    ball(shoe,tee,0,.02,-.02,.088,.85,1.05);                        // tenis chunky branco
-    ball(shoe,teeShade,0,-.03,-.13,.098,.72,1.45);                  // cabedal com sombra
-    ball(shoe,tee,0,-.085,-.11,.105,.42,1.62);                      // sola grossa branca
-    ball(shoe,panel2,0,-.10,-.20,.085,.40,.85);                     // sola roxa na frente
-    ball(shoe,top,side*.075,-.02,-.10,.055,.85,1.25);               // painel laranja lateral
+    ball(shoe,tee,0,.02,-.03,.092,.82,1.15);                        // tenis chunky branco
+    ball(shoe,teeShade,0,-.03,-.14,.1,.7,1.55);                     // cabedal com sombra
+    ball(shoe,tee,0,-.085,-.12,.108,.4,1.72);                       // sola grossa branca
+    ball(shoe,panel2,0,-.10,-.22,.086,.38,.9);                      // sola roxa na frente
+    ball(shoe,top,side*.078,-.02,-.11,.052,.82,1.3);                // painel laranja lateral
     return {hip,knee};
   }
   const legL=makeLeg(-1), legR=makeLeg(1);
 
   /* ---------- tronco: jaqueta esportiva aberta + camiseta branca ---------- */
   const torso=new THREE.Group(); torso.position.y=1.12; g.add(torso);
-  ball(torso,cargo,0,.01,0,P.waist+.05,.82,.86);                    // cintura da cargo
-  disc(torso,black,0,.10,0,P.waist+.045,.08);                       // cos com cadarco
-  ball(torso,top,0,.30,0,P.waist+.075,1.25,.86);                    // jaqueta volumosa
-  ball(torso,top,0,.50,0,P.chest+.02,.95,.80);                      // ombros da jaqueta
-  ball(torso,tee,0,.34,-P.chest*.52,P.chest*.52,1.45,.55);          // camiseta branca aberta
-  ball(torso,teeShade,-P.chest*.3,.42,-P.chest*.72,.11,1.05,.42);    // peitoral esquerdo (sombra)
-  ball(torso,teeShade,P.chest*.3,.42,-P.chest*.72,.11,1.05,.42);     // peitoral direito (sombra)
-  ball(torso,topDark,-P.chest*.58,.42,-P.chest*.62,.13,1.5,.5);      // lapela esquerda da jaqueta
-  ball(torso,topDark,P.chest*.58,.42,-P.chest*.62,.13,1.5,.5);       // lapela direita da jaqueta
-  disc(torso,topDark,0,.64,-.02,P.chest*.62,.13);                    // gola alta da jaqueta
-  // paineis coloridos diagonais da jaqueta (limao/roxo da referencia)
-  ball(torso,panel,-P.chest*.62,.34,-P.chest*.58,.16,1.35,.42);     // painel lima esquerdo
-  ball(torso,panel2,P.chest*.64,.26,-P.chest*.55,.15,1.15,.42);     // painel roxo direito
-  limb(torso,black,-P.chest*.34,.36,-P.chest*.78,.016,.52);         // ziper esquerdo
-  limb(torso,black,P.chest*.34,.36,-P.chest*.78,.016,.52);          // ziper direito
-  disc(torso,top,0,.13,0,P.waist+.085,.09);                         // barra elastica da jaqueta
-  // costas coloridas com raio branco (quem ve de tras reconhece o estilo)
-  ball(torso,panel,0,.38,P.chest*.72,P.chest*.72,1.15,.38);         // painel lima nas costas
-  ball(torso,panel2,-P.chest*.45,.20,P.chest*.70,.14,.95,.4);       // roxo nas costas
-  limb(torso,tee,.05,.48,P.chest*.92,.022,.30,.5,.5);               // raio branco (parte 1)
-  limb(torso,tee,-.04,.30,P.chest*.92,.022,.28,.5,-.45);            // raio branco (parte 2)
-  ball(torso,top,0,.66,P.chest*.55,.17,.75,.8);                     // capuz atras do pescoco
+  ball(torso,cargo,0,.01,0,P.waist+.03,.8,.78);                     // cintura da cargo
+  disc(torso,black,0,.10,0,P.waist+.025,.07);                       // cos com cadarco
+  ball(torso,top,0,.29,0,P.waist+.055,1.18,.76);                    // jaqueta vestindo o corpo, sem inchar
+  ball(torso,top,0,.50,0,P.chest,.92,.72);                          // peito/ombros proporcionais
+  ball(torso,topLight,-P.chest*.45,.52,-P.chest*.5,.11,.8,.45);      // luz no ombro esquerdo
+  ball(torso,topLight,P.chest*.45,.52,-P.chest*.5,.11,.8,.45);       // luz no ombro direito
+  ball(torso,tee,0,.34,-P.chest*.5,P.chest*.46,1.4,.5);             // camiseta branca aberta
+  ball(torso,teeShade,-P.chest*.27,.43,-P.chest*.66,.095,1.0,.4);    // peitoral esquerdo (sombra)
+  ball(torso,teeShade,P.chest*.27,.43,-P.chest*.66,.095,1.0,.4);     // peitoral direito (sombra)
+  ball(torso,topDark,-P.chest*.55,.42,-P.chest*.55,.105,1.45,.45);   // lapela esquerda da jaqueta
+  ball(torso,topDark,P.chest*.55,.42,-P.chest*.55,.105,1.45,.45);    // lapela direita da jaqueta
+  disc(torso,topDark,0,.63,-.01,P.chest*.55,.11);                    // gola da jaqueta
+  // paineis coloridos diagonais da jaqueta (limao/roxo da referencia), rente ao corpo
+  add(torso,SPH,panel,-P.chest*.6,.33,-P.chest*.52,.13,.19,.055,0,0,.5);   // painel lima esquerdo
+  add(torso,SPH,panel2,P.chest*.62,.25,-P.chest*.5,.12,.16,.055,0,0,-.5);  // painel roxo direito
+  limb(torso,black,-P.chest*.32,.36,-P.chest*.7,.014,.5);           // ziper esquerdo
+  limb(torso,black,P.chest*.32,.36,-P.chest*.7,.014,.5);            // ziper direito
+  disc(torso,top,0,.13,0,P.waist+.06,.08);                          // barra elastica da jaqueta
+  // costas limpas da jaqueta: tecido com sombra, faixa fina e logo pequeno
+  // (sem o circulo grande solto que parecia bug no print do dono)
+  ball(torso,topDark,0,.40,P.chest*.55,P.chest*.8,1.05,.34);        // costas da jaqueta (sombra)
+  add(torso,SPH,panel,0,.55,P.chest*.72,P.chest*.62,.035,.03);      // faixa fina nas costas
+  disc(torso,tee,0,.38,P.chest*.8,.045,.02,Math.PI/2);              // logo branco pequeno nas costas
+  ball(torso,top,0,.64,P.chest*.5,.14,.62,.62);                     // capuz atras do pescoco, rente
   // dog tag no peito
   limb(torso,black,0,.55,-P.chest*.80,.009,.22);                    // corrente da dog tag
   disc(torso,silver,0,.44,-P.chest*.86,.035,.07,Math.PI/2);         // dog tag prateada
@@ -1179,14 +1229,14 @@ function makePlayerMesh(team,name,look){
   /* ---------- bracos: manga da jaqueta, faixa branca, relogio ---------- */
   function makeArm(side){
     const sh=new THREE.Group(); sh.position.set(side*P.shoulder,.56,0); torso.add(sh);
-    ball(sh,top,side*.03,.02,0,.145,1.05,.98);                      // deltoide/ombro da jaqueta
-    limb(sh,top,0,-.17,0,P.arm*1.12,.42);                           // manga volumosa
+    ball(sh,top,side*.02,.02,0,.125,1.0,.92);                       // deltoide/ombro da jaqueta
+    limb(sh,top,0,-.17,0,P.arm*1.04,.42);                           // manga vestindo o braco
     limb(sh,tee,side*P.arm*1.05,-.18,0,.02,.34);                    // faixa branca da manga
     disc(sh,top,0,-.35,0,P.arm*1.08,.08);                           // punho elastico
     if(side<0)disc(sh,acc,0,-.10,0,P.arm*1.16,.05);                 // faixa do time no braco esquerdo
     const el=new THREE.Group(); el.position.y=-.38; sh.add(el);
     ball(el,skin,0,0,0,P.arm*.88);                                  // cotovelo
-    limb(el,skin,0,-.15,0,P.arm*.82,.36);                           // antebraco
+    limb(el,skin,0,-.15,0,P.arm*.78,.36);                           // antebraco com musculo
     ball(el,skinShade,0,-.1,-P.arm*.4,P.arm*.72,1.25,.65);         // musculo do antebraco
     if(side>0){ // relogio preto no pulso direito (referencia)
       add(el,TOR,black,0,-.27,0,P.arm*.88,P.arm*.88,1,Math.PI/2);
@@ -1233,14 +1283,14 @@ function makePlayerMesh(team,name,look){
 
   /* ---------- cabeca: rosto jovem + bone pra tras ---------- */
   const head=new THREE.Group(); head.position.y=.72; torso.add(head);
-  disc(head,skinShade,0,-.05,0,.075,.2);                            // pescoco com sombra
-  ball(head,skin,0,.17,.01,P.head,1.16,.94);                        // cranio
-  ball(head,skinLight,0,.13,-P.head*.55,P.head*.82,1.02,.72);       // rosto (luz frontal)
-  ball(head,skin,0,-.04,-.05,P.head*.76,.86,.82);                   // mandibula definida
-  ball(head,skinShade,-P.head*.62,.02,-P.head*.62,.075,.95,.6);      // macas do rosto (sombra)
-  ball(head,skinShade,P.head*.62,.02,-P.head*.62,.075,.95,.6);
-  ball(head,skin,0,-.13,-P.head*.72,.07,.72,.72);                   // queixo
-  ball(head,skinShade,0,.27,-P.head*.82,P.head*.72,.34,.42);        // arco da sobrancelha
+  disc(head,skinShade,0,-.06,0,.07,.22);                            // pescoco com sombra
+  ball(head,skin,0,.17,.01,P.head,1.13,.92);                        // cranio no tamanho certo
+  ball(head,skinLight,0,.12,-P.head*.52,P.head*.78,.98,.68);        // rosto (luz frontal)
+  ball(head,skin,0,-.05,-.045,P.head*.7,.82,.78);                   // mandibula definida
+  ball(head,skinShade,-P.head*.58,.01,-P.head*.58,.065,.9,.55);      // macas do rosto (sombra)
+  ball(head,skinShade,P.head*.58,.01,-P.head*.58,.065,.9,.55);
+  ball(head,skin,0,-.135,-P.head*.66,.062,.68,.68);                 // queixo
+  ball(head,skinShade,0,.285,-P.head*.78,P.head*.66,.26,.38);       // arco da sobrancelha
   ball(head,skin,-P.head*.95,.15,0,.044,.9,.58);                    // orelha esq
   ball(head,skin,P.head*.95,.15,0,.044,.9,.58);                     // orelha dir
   limb(head,skinLight,0,.14,-P.head*.98,.026,.16,.35);              // ponte do nariz
@@ -1293,13 +1343,14 @@ function makePlayerMesh(team,name,look){
     limb(head,hairMat,-hr*.98,-.02,.06,.055,.46,0,.08);
     limb(head,hairMat,hr*.98,-.02,.06,.055,.46,0,-.08);
   }else{ sides(); fringe(); } // curto cacheado da referencia
-  // bone pra tras: copa preta, tira na frente, aba laranja apontando pra tras (+Z)
-  ball(head,black,0,.40,.06,hr*1.06,.82,1.02);                      // copa do bone
-  ball(head,black,0,.34,-hr*.62,hr*.92,.55,.55);                    // frente do bone (tira)
-  limb(head,black,0,.40,-hr*.98,.018,.20,0,Math.PI/2);              // tira ajustavel na testa
-  ball(head,top,0,.44,-hr*.95,.032,.8,.4);                          // logo laranja na tira
-  ball(head,black,0,.36,hr*1.28,.16,.28,1.15);                      // aba pra tras
-  ball(head,top,0,.335,hr*1.30,.155,.20,1.12);                      // parte de baixo laranja da aba
+  // bone pra tras: copa preta alta e rente, tira na testa, aba laranja
+  // apontando pra tras (+Z) — sem cobrir olhos/rosto (bug do print)
+  ball(head,black,0,.455,.07,hr*1.0,.66,.98);                       // copa do bone
+  ball(head,black,0,.415,-hr*.5,hr*.86,.36,.42);                    // frente do bone (tira)
+  limb(head,black,0,.43,-hr*.92,.016,.19,0,Math.PI/2);              // tira ajustavel na testa
+  ball(head,top,0,.465,-hr*.9,.03,.75,.38);                         // logo laranja na tira
+  ball(head,black,0,.415,hr*1.2,.145,.22,1.05);                     // aba pra tras
+  ball(head,top,0,.39,hr*1.22,.14,.15,1.02);                        // parte de baixo laranja da aba
 
   /* ---------- placa de nome (so aliado ve) ---------- */
   const cv=document.createElement('canvas'); cv.width=256; cv.height=64;
@@ -1319,6 +1370,13 @@ function makePlayerMesh(team,name,look){
   g.userData.animPhase=Math.random()*6.28;
   g.scale.setScalar(.94); // altura humana atletico, alvo continua o do servidor
   scene.add(g); return g;
+}
+function posePreviewMesh(mesh){ // previa/menu: de frente, sem arma, bracos relaxados
+  const rig=mesh&&mesh.userData.rig; if(!rig)return;
+  for(const k of ['rifle','sniper','knife'])if(rig.weapons[k])rig.weapons[k].visible=false;
+  rig.armL.sh.rotation.set(.05,0,.17); rig.armR.sh.rotation.set(.05,0,-.17);
+  rig.armL.el.rotation.x=.22; rig.armR.el.rotation.x=.22;
+  rig.baseArmL=.05; rig.baseArmR=.05; rig.baseElL=.22; rig.baseElR=.22;
 }
 function setMeshWeapon(mesh,w){ // outros jogadores veem a arma trocando na mao
   const rig=mesh&&mesh.userData.rig; if(!rig||!rig.weapons)return;
@@ -1582,19 +1640,24 @@ function onMsg(m){
   else if(m.t==='authOk'){
     clearTimeout(authPendingTimer);
     socketAuthed=true;
-    if(m.token){ authToken=m.token; try{localStorage.setItem('orvexToken',m.token);}catch(e){} }
+    saveSession(m.token,m.profile,m.sessionExpires); // guarda pra entrar direto nas proximas aberturas
     if(m.profile)applyProfile(m.profile);
     $('accPass').value=''; $('entryPass').value='';
     if(phase==='entry'||phase==='account'){ showMenu();
-      setNetStatus(m.created?'✅ Conta criada! Seu progresso agora salva.':'✅ Entrou! Progresso carregado.'); }
+      setNetStatus(m.created?'✅ Conta criada! Seu progresso agora salva. Da próxima vez você entra direto.':'✅ Entrou! Progresso carregado. Da próxima vez você entra direto.'); }
     flushAuthWaiters();
   }
   else if(m.t==='authErr'){
     clearTimeout(authPendingTimer);
-    if(m.expired){clearAccount();renderEntry();
-      if(phase==='entry'){$('entryForm').classList.add('hidden');$('entryBtns').classList.remove('hidden');}}
-    if(phase==='account')$('accMsg').textContent='⚠ '+m.msg;
-    if(phase==='entry')$('entryMsg').textContent='⚠ '+m.msg;
+    if(m.expired){ // sessao acabou de verdade: limpa o guardado e volta pra entrada com aviso claro
+      clearAccount();
+      if(phase==='entry'||phase==='menu'||phase==='account'||phase==='creator')
+        showEntry('⚠ '+m.msg);
+      else setNetStatus('⚠ '+m.msg); // no meio da partida nao derruba a tela
+    }else{
+      if(phase==='account')$('accMsg').textContent='⚠ '+m.msg;
+      if(phase==='entry')$('entryMsg').textContent='⚠ '+m.msg;
+    }
     flushAuthWaiters();
   }
   else if(m.t==='loggedOut'){ /* sair ja voltou pra tela de entrada no clique */ }
@@ -1683,7 +1746,7 @@ function onMsg(m){
 /* ================= TELAS ================= */
 function hideAll(){ ['entry','menu','pass','lobby','searching','creator','account','pause','end','hud','controls'].forEach(id=>$(id).classList.add('hidden')); }
 function renderEntry(){
-  const d=entryDecision({account:account,hasToken:!!authToken,savedName:savedAccountName});
+  const d=entryDecision({account:account,hasToken:!!authToken,hasProfile:!!cachedProfile,guest:guestRemembered,savedName:savedAccountName});
   const btn=$('btnContinue');
   btn.textContent=d.continueLabel||'▶ CONTINUAR';
   btn.classList.toggle('hidden',!d.continueLabel);
@@ -1925,18 +1988,19 @@ function loop(){
   requestAnimationFrame(loop);
   const dt=Math.min(clock.getDelta(),.05);
   if(phase==='playing')step(dt);
-  else if(phase==='creator'){ // previa do personagem girando, no lado esquerdo da tela
-    const dist=4.9,aspect=innerWidth/Math.max(1,innerHeight);
+  else if(phase==='creator'){ // previa de frente, girando devagar de um lado pro outro
+    const dist=4.5,aspect=innerWidth/Math.max(1,innerHeight);
     const px=-.55*Math.tan(camera.fov*Math.PI/360)*aspect*dist; // centro em ~22% da largura
-    if(previewMesh){previewMesh.rotation.y+=dt*.9;previewMesh.position.x=px;animatePlayerMesh(previewMesh,0,dt,false);}
+    if(previewMesh){previewMesh.rotation.y=Math.PI+Math.sin(performance.now()*.00055)*.62;
+      previewMesh.position.x=px;animatePlayerMesh(previewMesh,0,dt,false);}
     if(previewStage)previewStage.position.x=px;
-    camera.position.set(0,1.62,49+dist); camera.lookAt(0,1.24,49);
+    camera.position.set(0,1.58,49+dist); camera.lookAt(0,1.2,49); camera.rotation.z=0;
     if(gun)gun.visible=false;
   }
   else if(phase==='menu'){ // personagem em destaque no centro-esquerda, girando devagar
     const dist=5.7,aspect=innerWidth/Math.max(1,innerHeight);
     const px=-.30*Math.tan(camera.fov*Math.PI/360)*aspect*dist; // centro em ~35% da largura
-    if(menuMesh){menuMesh.rotation.y=Math.PI+Math.sin(performance.now()*.00045)*.55;
+    if(menuMesh){menuMesh.rotation.y=Math.PI+Math.sin(performance.now()*.00045)*.5;
       menuMesh.position.x=px;animatePlayerMesh(menuMesh,0,dt,false);}
     if(menuStage)menuStage.position.x=px;
     camera.position.set(0,1.66,49+dist); camera.lookAt(0,1.26,49); camera.rotation.z=0;
@@ -2077,34 +2141,37 @@ function clearPreview(){
   if(previewMesh){scene.remove(previewMesh);previewMesh=null;}
   if(previewStage){scene.remove(previewStage);previewStage=null;}
 }
+function makeStage(){ // palco limpo: fundo grande (mapa nao vaza), plataforma e luz de frente
+  const stage=new THREE.Group();
+  const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(9,5.6),
+    new THREE.MeshBasicMaterial({color:0x1c2739}));
+  backdrop.position.set(0,2.2,-2.3); stage.add(backdrop);
+  const glow=new THREE.Mesh(new THREE.CircleGeometry(1.9,32),
+    new THREE.MeshBasicMaterial({color:0x2e425f}));
+  glow.position.set(0,1.55,-2.28); stage.add(glow); // halo atras do personagem
+  const accent=new THREE.Mesh(new THREE.BoxGeometry(9,.07,.05),
+    new THREE.MeshBasicMaterial({color:0xff6a00}));
+  accent.position.set(0,.02,-2.28); stage.add(accent);
+  const platform=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.28,.1,28),
+    new THREE.MeshLambertMaterial({color:0x3a4763}));
+  platform.position.y=.05; stage.add(platform);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.15,.03,8,40),
+    new THREE.MeshBasicMaterial({color:0xff6a00}));
+  ring.rotation.x=Math.PI/2; ring.position.y=.11; stage.add(ring);
+  const key=new THREE.PointLight(0xfff1dd,2.4,16); key.position.set(1.4,3.1,3.6); stage.add(key);
+  const fill=new THREE.PointLight(0xd6e6ff,1.5,14); fill.position.set(-2.4,2.1,3.2); stage.add(fill);
+  const front=new THREE.PointLight(0xffffff,1.1,12); front.position.set(0,1.7,4.2); stage.add(front);
+  return stage;
+}
 function refreshPreview(){
-  const rot=previewMesh?previewMesh.rotation.y:Math.PI; // comeca de frente pra camera
   clearPreview();
-  // palco da previa: fundo claro com moldura laranja, plataforma e luz propria,
-  // pro personagem escuro (SWAT) nao sumir no cenario
-  previewStage=new THREE.Group();
-  const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(3.7,3.5),
-    new THREE.MeshBasicMaterial({color:0x2a3a52}));
-  backdrop.position.set(0,1.72,-1.35); previewStage.add(backdrop);
-  const frameMat=new THREE.MeshBasicMaterial({color:0xff6a00});
-  [[0,3.5,3.82,.09],[0,-.02,3.82,.09]].forEach(f=>{
-    const bar=new THREE.Mesh(new THREE.BoxGeometry(f[2],f[3],.05),frameMat);
-    bar.position.set(f[0],f[1],-1.32); previewStage.add(bar);});
-  [-1.9,1.9].forEach(x=>{
-    const bar=new THREE.Mesh(new THREE.BoxGeometry(.09,3.6,.05),frameMat);
-    bar.position.set(x,1.72,-1.32); previewStage.add(bar);});
-  const platform=new THREE.Mesh(new THREE.CylinderGeometry(1.18,1.3,.1,24),
-    new THREE.MeshLambertMaterial({color:0x35435c}));
-  platform.position.y=.05; previewStage.add(platform);
-  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.18,.035,8,36),frameMat);
-  ring.rotation.x=Math.PI/2; ring.position.y=.11; previewStage.add(ring);
-  const key=new THREE.PointLight(0xfff1dd,1.5,14); key.position.set(1.6,3.2,3.2); previewStage.add(key);
-  const fill=new THREE.PointLight(0xbfd9ff,.8,12); fill.position.set(-2.2,2.2,2.6); previewStage.add(fill);
+  previewStage=makeStage();
   previewStage.position.set(-3.4,0,49);
   scene.add(previewStage);
   previewMesh=makePlayerMesh('blue','',myLook);
   previewMesh.position.set(-3.4,.1,49);
-  previewMesh.rotation.y=rot;
+  previewMesh.rotation.y=Math.PI; // de frente pra camera (rosto visivel)
+  posePreviewMesh(previewMesh);
   const sp=previewMesh.userData.nameSprite;
   if(sp)sp.visible=false; // sem placa de nome na previa
 }
@@ -2139,20 +2206,13 @@ function refreshMenuPreview(){ // personagem do jogador em destaque no menu (est
   const lk=JSON.stringify(myLook);
   if(menuMesh&&menuLookKey===lk)return;
   clearMenuPreview(); menuLookKey=lk;
-  menuStage=new THREE.Group();
-  const platform=new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.4,.12,24),
-    new THREE.MeshLambertMaterial({color:0x35435c}));
-  platform.position.y=.06; menuStage.add(platform);
-  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.25,.04,8,36),
-    new THREE.MeshBasicMaterial({color:0xff6a00}));
-  ring.rotation.x=Math.PI/2; ring.position.y=.13; menuStage.add(ring);
-  const key=new THREE.PointLight(0xfff1dd,1.6,16); key.position.set(2,3.4,3.4); menuStage.add(key);
-  const fill=new THREE.PointLight(0xbfd9ff,.9,14); fill.position.set(-2.4,2.4,2.8); menuStage.add(fill);
+  menuStage=makeStage();
   menuStage.position.set(0,0,49);
   scene.add(menuStage);
   menuMesh=makePlayerMesh('blue','',myLook);
   menuMesh.position.set(0,.12,49);
   menuMesh.rotation.y=Math.PI; // de frente pra camera
+  posePreviewMesh(menuMesh);
   const sp=menuMesh.userData.nameSprite;
   if(sp)sp.visible=false;
 }
@@ -2166,7 +2226,7 @@ function playerName(){ return ($('nameInput').value||'').trim().slice(0,14)||'Jo
 function init(){
   // Botoes primeiro, 3D por ultimo com protecao: erro de cena/WebGL
   // nunca pode deixar a tela de entrada sem botoes funcionando (v2.5).
-  try{ const saved=localStorage.getItem('orvexName'); if(saved)$('nameInput').value=saved; }catch(e){}
+  const savedName=store.get('orvexName'); if(savedName)$('nameInput').value=savedName;
   $('version').textContent='ORVEX v'+APP_VERSION;
   $('entryVersion').textContent='ORVEX v'+APP_VERSION;
   $('btnUpdateLater').onclick=()=>{ audio(); hideUpdateNotice(); };
@@ -2176,13 +2236,26 @@ function init(){
     if(!w)location.href=updateDec.url; };
   startUpdateChecks(); // ao abrir + a cada 60s: tem versão nova? (chip na entrada, cartão no menu)
   renderAccount();
-  showEntry(); // primeira tela: entrada (conta / Google em breve / convidado)
-  if(authToken){ // sessao salva: entra direto no menu, sem digitar de novo
-    $('entryMsg').textContent='Entrando na sua conta…';
-    connect(()=>ensureAuth(()=>{ if(phase==='entry'&&account)showMenu();
-      else if(phase==='entry')renderEntry(); }),true);
-    setTimeout(()=>{ if(phase==='entry'&&!account){ renderEntry();
-      if(authToken)$('entryMsg').textContent='Sem conexão pra retomar a conta. Toca em Continuar pra tentar de novo ou entra como convidado.'; } },9000);
+  // Sessao lembrada (v2.6): quem ja entrou uma vez abre DIRETO no menu.
+  const remembered=entryDecision({hasToken:!!authToken,hasProfile:!!cachedProfile,
+    guest:guestRemembered,savedName:savedAccountName});
+  if(remembered.action==='resume-instant'){
+    applyProfile(cachedProfile); // perfil guardado: menu ja logado, sem esperar o servidor
+    showMenu();
+    setNetStatus('⭐ Bem-vindo de volta, '+cachedProfile.username+'! Você já entrou direto na sua conta.');
+    connect(()=>ensureAuth(()=>{}),true); // servidor confirma e renova a sessao em segundo plano
+  }else if(remembered.action==='guest-instant'){
+    showMenu(); // convidado lembrado: nome e personagem ja vieram do aparelho
+    setNetStatus('👤 Bem-vindo de volta'+(savedName?', '+savedName:'')+'! Você entrou direto como convidado.');
+  }else{
+    showEntry(); // primeira vez (ou depois de sair): criar conta / Google / entrar / convidado
+    if(authToken){ // sessao da versao antiga, sem perfil guardado: confirma e ja guarda pra proxima
+      $('entryMsg').textContent='Entrando na sua conta…';
+      connect(()=>ensureAuth(()=>{ if(phase==='entry'&&account)showMenu();
+        else if(phase==='entry')renderEntry(); }),true);
+      setTimeout(()=>{ if(phase==='entry'&&!account){ renderEntry();
+        if(authToken)$('entryMsg').textContent='Sem conexão pra retomar a conta. Toca em Continuar pra tentar de novo ou entra como convidado.'; } },9000);
+    }
   }
   function openEntryForm(mode){ entryAuthMode=mode; audio();
     $('entryBtns').classList.add('hidden'); $('entryForm').classList.remove('hidden');
@@ -2202,8 +2275,11 @@ function init(){
     authPendingTimer=setTimeout(()=>{ if(phase==='entry')
       $('entryMsg').textContent='⚠ Demorou pra responder. Confere a internet e tenta de novo, ou entra como convidado.'; },10000);
     connect(()=>send({t:entryAuthMode,username,password,look:myLook})); }; // personagem montado vai junto
-  function enterAsGuest(){ audio(); showMenu();
-    setNetStatus('👤 Você entrou como convidado — progresso não salva. Dá pra criar conta depois no botão CONTA.'); }
+  function enterAsGuest(){ audio();
+    guestRemembered=true; store.set('orvexGuest','1'); // lembra: proxima abertura entra direto
+    store.set('orvexName',playerName()); saveLook();
+    showMenu();
+    setNetStatus('👤 Você entrou como convidado — progresso não salva. Da próxima vez você entra direto. Dá pra criar conta depois no botão CONTA.'); }
   $('btnGuest').onclick=enterAsGuest;
   $('btnEntryGuest').onclick=enterAsGuest;
   $('btnContinue').onclick=()=>{ audio(); if(!authToken)return;
@@ -2232,10 +2308,12 @@ function init(){
               if(!res||res.pending)return;
               clearInterval(googlePollTimer);
               if(!res.ok||!res.token){ msgEl.textContent='⚠ '+((res&&res.error)||'O Google não confirmou o login. Tenta de novo ou entra como convidado.'); return; }
-              authToken=res.token; socketAuthed=false;
-              try{localStorage.setItem('orvexToken',res.token);}catch(e){}
-              msgEl.textContent='✅ Login com Google feito! Entrando…';
-              connect(()=>ensureAuth(()=>{ if(account)showMenu(); }));
+              socketAuthed=false;
+              saveSession(res.token,res.profile,res.sessionExpires); // uma vez so: depois entra direto
+              if(res.profile)applyProfile(res.profile);
+              msgEl.textContent='✅ Login com Google feito! Entrando… Da próxima vez você entra direto, sem login de novo.';
+              showMenu();
+              connect(()=>ensureAuth(()=>{}),true);
             }).catch(()=>{}); // sem rede num poll: proximo tenta de novo
         },2000);
       })
@@ -2243,18 +2321,18 @@ function init(){
   }
   $('btnGoogle').onclick=()=>googleLogin('entry');
   $('btnGoogleAccount').onclick=()=>googleLogin('account');
-  $('btnPlay').onclick=()=>{ audio(); try{localStorage.setItem('orvexName',playerName());}catch(e){}
+  $('btnPlay').onclick=()=>{ audio(); store.set('orvexName',playerName()); saveLook();
     matchmaking=true; showSearching();
     connect(()=>ensureAuth(()=>{ if(phase==='searching')send({t:'queue',name:playerName(),mode:selMode,look:myLook,appVersion:APP_VERSION}); })); };
   $('btnCancelSearch').onclick=()=>{ send({t:'cancelQueue'}); showMenu(); };
   $('btnHelp').onclick=()=>{audio();$('helpCard').classList.toggle('hidden');};
   $('btnHelpClose').onclick=()=>$('helpCard').classList.add('hidden');
   $('btnFriends').onclick=()=>{ $('friendsRow').classList.toggle('hidden'); };
-  $('btnCreate').onclick=()=>{ audio(); try{localStorage.setItem('orvexName',playerName());}catch(e){}
+  $('btnCreate').onclick=()=>{ audio(); store.set('orvexName',playerName()); saveLook();
     setNetStatus('Conectando…'); connect(()=>ensureAuth(()=>send({t:'create',name:playerName(),mode:selMode,look:myLook,appVersion:APP_VERSION}))); };
   $('btnJoin').onclick=()=>{ audio(); const code=($('codeInput').value||'').trim().toUpperCase();
     if(code.length<4){setNetStatus('⚠ Digita o código da sala (4 letras).');return;}
-    try{localStorage.setItem('orvexName',playerName());}catch(e){}
+    store.set('orvexName',playerName()); saveLook();
     setNetStatus('Conectando…'); connect(()=>ensureAuth(()=>send({t:'join',code,name:playerName(),look:myLook,appVersion:APP_VERSION}))); };
   $('btnAccount').onclick=()=>{ audio(); phase='account'; hideAll(); $('account').classList.remove('hidden');
     $('accMsg').textContent=''; renderAccount();
@@ -2277,6 +2355,7 @@ function init(){
     showEntry('Você saiu da conta. Entra de novo ou joga como convidado.'); }
   $('btnLogout').onclick=doLogout;
   $('btnSwitchAccount').onclick=doLogout;
+  $('btnGuestLogout').onclick=doLogout;
   document.querySelectorAll('.modeCard').forEach(c=>{ c.onclick=()=>{ selMode=c.dataset.mode;
     document.querySelectorAll('.modeCard').forEach(x=>x.classList.toggle('sel',x===c)); sfx.hit(); }; });
   $('btnCreator').onclick=()=>{audio();showCreator();};
