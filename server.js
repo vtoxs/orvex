@@ -9,6 +9,7 @@
 // Personagens arredondados animados (v1.7): so cliente; protocolo igual, MIN_APP_VERSION segue 1.4.
 // Correcoes visuais (v1.8): arma em primeira pessoa compacta, tracante some
 // e para na parede/chao, respawn visivel; protocolo igual, MIN segue 1.4.
+// Mapa neutro (v1.9): sem areas azul/vermelha no nascimento; so cliente, protocolo igual.
 'use strict';
 const http = require('http');
 const fs = require('fs');
@@ -32,9 +33,9 @@ const COUNTDOWN_MS = parseInt(process.env.ORVEX_COUNTDOWN_MS || '3000', 10);   /
 // Quem abrir o jogo com versão antiga vê o aviso com botão ATUALIZAR.
 // (Também dá pra trocar sem mexer no código, pelas variáveis de ambiente
 //  ORVEX_LATEST_APP_VERSION / ORVEX_UPDATE_URL / ORVEX_UPDATE_NOTES.)
-const LATEST_APP_VERSION = process.env.ORVEX_LATEST_APP_VERSION || '1.8';
-const UPDATE_URL = process.env.ORVEX_UPDATE_URL || 'https://muse.ai/files/1519010587958974/1216929197667653/hlgp31ra8efkrwq9ws4t23vy/ORVEX-v1.8.apk'; // <-- link do APK mais novo (preencher a cada entrega)
-const UPDATE_NOTES = process.env.ORVEX_UPDATE_NOTES || 'Novidades: personagens mais bonitos, menu novo limpo, arma corrigida e sem boneco fantasma.';
+const LATEST_APP_VERSION = process.env.ORVEX_LATEST_APP_VERSION || '1.9';
+const UPDATE_URL = process.env.ORVEX_UPDATE_URL || 'https://muse.ai/files/1519010587958974/3097329880606410/eor8z0dyxmkf8waz29k8nnci/ORVEX-v1.9.apk'; // <-- link do APK mais novo (preencher a cada entrega)
+const UPDATE_NOTES = process.env.ORVEX_UPDATE_NOTES || 'Novidades: mapa mais bonito e sem as áreas azul e vermelha no nascimento.';
 const MIN_APP_VERSION = process.env.ORVEX_MIN_APP_VERSION || '1.4'; // abaixo disso o aviso é mais forte (versão antiga demais); só subir quando a antiga quebrar
 const MAP = 56;
 // Aparencia do personagem: listas fechadas (mesmos tamanhos do cliente), sem texto livre
@@ -139,7 +140,7 @@ const server = http.createServer((req, res) => {
       minApp: MIN_APP_VERSION, updateUrl: UPDATE_URL, notes: UPDATE_NOTES }));
   } else if (req.url === '/health') {
     res.writeHead(200, {'Content-Type':'application/json'});
-    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '1.8', latestApp: LATEST_APP_VERSION,
+    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '1.9', latestApp: LATEST_APP_VERSION,
       rooms: rooms.size,
       accounts: Object.keys(db.accounts).length,
       queues: Object.fromEntries(Object.entries(queues).map(([m,q])=>[m,q.length])) }));
