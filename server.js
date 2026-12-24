@@ -14,6 +14,9 @@
 // Aviso de atualizacao (v2.1): cliente reconsulta e mostra pendente no menu; MIN segue 2.0.
 // Personagem de frente (v2.2): corpo remoto alinhado a mira; so cliente, protocolo igual.
 // Personagem esportivo colorido (v2.2): opcao 3 do usuario; so cliente.
+// Aviso definitivo (v2.3): causa era CORS (app em file://, /version sem
+// Access-Control-Allow-Origin, fetch falhava calado). Correcao: CORS no
+// /version e /health + versao enviada pelo WebSocket ao conectar.
 // Vida regenera (v2.0): apos 4s sem tomar dano, recupera ate 200 (servidor manda).
 // Armas (v2.0): rifle/sniper/faca + granada, dano/alcance/cadencia no servidor.
 // Folego (v2.0): correr gasta, recupera parado; velocidade validada aqui.
@@ -40,9 +43,9 @@ const COUNTDOWN_MS = parseInt(process.env.ORVEX_COUNTDOWN_MS || '3000', 10);   /
 // Quem abrir o jogo com versão antiga vê o aviso com botão ATUALIZAR.
 // (Também dá pra trocar sem mexer no código, pelas variáveis de ambiente
 //  ORVEX_LATEST_APP_VERSION / ORVEX_UPDATE_URL / ORVEX_UPDATE_NOTES.)
-const LATEST_APP_VERSION = process.env.ORVEX_LATEST_APP_VERSION || '2.2';
-const UPDATE_URL = process.env.ORVEX_UPDATE_URL || 'https://muse.ai/files/1519010587958974/1162671523330834/evg2p6vsf35tmgstzl8xoymd/ORVEX-v2.2.apk'; // <-- link do APK mais novo (preencher a cada entrega)
-const UPDATE_NOTES = process.env.ORVEX_UPDATE_NOTES || 'Novidades: novo personagem esportivo colorido (boné pra trás e jaqueta viva), correção dos personagens atirando de costas e botões de mira/correr liga-desliga!';
+const LATEST_APP_VERSION = process.env.ORVEX_LATEST_APP_VERSION || '2.3';
+const UPDATE_URL = process.env.ORVEX_UPDATE_URL || 'https://muse.ai/files/1519010587958974/3377819395746592/vqi5hei6gp11ugnnapn3izqw/ORVEX-v2.3.apk'; // <-- link do APK mais novo (preencher a cada entrega)
+const UPDATE_NOTES = process.env.ORVEX_UPDATE_NOTES || 'Novidades: correção definitiva do aviso de atualização dentro do jogo!';
 const MIN_APP_VERSION = process.env.ORVEX_MIN_APP_VERSION || '2.0'; // mapa novo: versao antiga atravessaria as casas, entao o aviso fica forte
 const MAP = 56;
 // Aparencia do personagem: listas fechadas (mesmos tamanhos do cliente), sem texto livre
@@ -278,12 +281,12 @@ const server = http.createServer((req, res) => {
     });
   } else if (req.url === '/version' || req.url.startsWith('/version?')) {
     // O aplicativo consulta aqui ao abrir pra saber se tem atualização nova.
-    res.writeHead(200, {'Content-Type':'application/json', 'Cache-Control':'no-store'});
+    res.writeHead(200, {'Content-Type':'application/json', 'Cache-Control':'no-store', 'Access-Control-Allow-Origin':'*'}); // CORS: app roda em file:// (origem null), sem isto o fetch do aviso falha no WebView
     res.end(JSON.stringify({ ok: true, game: 'ORVEX', latestApp: LATEST_APP_VERSION,
       minApp: MIN_APP_VERSION, updateUrl: UPDATE_URL, notes: UPDATE_NOTES }));
   } else if (req.url === '/health') {
-    res.writeHead(200, {'Content-Type':'application/json'});
-    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '2.2', latestApp: LATEST_APP_VERSION,
+    res.writeHead(200, {'Content-Type':'application/json', 'Access-Control-Allow-Origin':'*'});
+    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '2.3', latestApp: LATEST_APP_VERSION,
       rooms: rooms.size,
       accounts: Object.keys(db.accounts).length,
       queues: Object.fromEntries(Object.entries(queues).map(([m,q])=>[m,q.length])) }));
@@ -578,6 +581,7 @@ wss.on('connection',(ws,req)=>{
   const ip=String((req.headers['x-forwarded-for']||'').split(',')[0].trim()||req.socket.remoteAddress||'?');
   const player={id:nextId++,ws,look:sanitizeLook(null),name:'Jogador',team:'blue',x:0,y:0,z:0,yaw:0,pitch:0,hp:MAX_HP,alive:true,lastShot:0,respawnAt:0,lastDamageAt:0,weapon:'rifle',ammo:{rifle:30,sniper:5},reloadingUntil:0,grenades:GRENADE.count,lastGrenadeAt:0,stamina:SPRINT.maxStamina,sprinting:false,exhausted:false,lastSprintAt:0,lastStateAt:0,room:null,queueMode:null,queueSince:0,account:null,matchKills:0,matchDeaths:0};
   const send=o=>{if(ws.readyState===1)ws.send(JSON.stringify(o));};
+  send({t:'version',latestApp:LATEST_APP_VERSION,minApp:MIN_APP_VERSION,updateUrl:UPDATE_URL,notes:UPDATE_NOTES}); // aviso garantido, WebSocket nao tem CORS
   function bindAccount(acc){
     player.account=acc; player.name=acc.username; player.look=sanitizeLook(acc.look);
   }
