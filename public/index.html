@@ -125,6 +125,17 @@
   .chip.sel{border-color:#ff6a00;background:rgba(255,106,0,.3)}
   .swatch{width:7vmin;height:7vmin;border-radius:50%;border:.45vmin solid rgba(255,255,255,.35)}
   .swatch.sel{border-color:#ffd23e;box-shadow:0 0 2vmin rgba(255,210,62,.8)}
+  /* ---------- AVISO DE ATUALIZAÇÃO ---------- */
+  #updateNotice{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(5,8,14,.72)}
+  #updateCard{width:min(104vmin,92vw);background:linear-gradient(165deg,#2a1a0c,#14100e 70%);border:.5vmin solid #ff6a00;border-radius:3.5vmin;padding:4.5vmin 5vmin;text-align:center;box-shadow:0 0 6vmin rgba(255,106,0,.45)}
+  #updateCard.strong{border-color:#e62e2e;box-shadow:0 0 6vmin rgba(230,46,46,.55)}
+  #updateTitle{font-size:6vmin;font-weight:900;letter-spacing:.02em}
+  #updateText{font-size:3.8vmin;font-weight:800;color:#ffd9b8;margin-top:2vmin;line-height:1.5}
+  #updateWarn{font-size:3.6vmin;font-weight:900;color:#ff9a8a;margin-top:1.8vmin;line-height:1.5}
+  #updateNotes{font-size:3.4vmin;font-weight:700;color:#c6cddc;margin-top:1.8vmin;line-height:1.55}
+  #updateBtns{margin-top:4vmin;display:flex;gap:3vmin;justify-content:center;align-items:center}
+  #btnUpdateNow{font-size:5vmin;padding:2.6vmin 10vmin;animation:pulse 1.4s ease-in-out infinite}
+  #updateChip{position:fixed;top:2.5vmin;right:3.5vmin;z-index:25;background:rgba(255,106,0,.92);border:.4vmin solid #ffd23e;color:#fff;font-weight:900;font-size:3.2vmin;padding:1.8vmin 3.5vmin;border-radius:2vmin;box-shadow:0 0 3vmin rgba(255,106,0,.6)}
   #rotateHint{background:#0b0e14;z-index:50;text-align:center;padding:6vmin}
   #rotateHint .ph{font-size:16vmin;animation:rot 1.6s ease-in-out infinite;display:inline-block}
   @keyframes rot{0%,100%{transform:rotate(0)}50%{transform:rotate(90deg)}}
@@ -161,7 +172,21 @@
     <div id="netStatus"></div>
   </div>
   <div id="howto">🌐 Online: Solo, Duo ou Squad &nbsp;•&nbsp; 🕹 Analógico: andar &nbsp;•&nbsp; 👆 Arrastar: mirar<br>🎯 Botão laranja: atirar &nbsp;•&nbsp; 🔭 Segurar MIRA: aproxima a visão &nbsp;•&nbsp; Primeiro time a 20 eliminações vence</div>
-  <div id="version">ORVEX v1.3</div>
+  <div id="version">ORVEX v1.4</div>
+</div>
+
+<button id="updateChip" class="hidden">🔄 Atualização disponível</button>
+<div id="updateNotice" class="hidden">
+  <div id="updateCard">
+    <div id="updateTitle">🔄 Atualização nova disponível!</div>
+    <div id="updateText"></div>
+    <div id="updateWarn" class="hidden"></div>
+    <div id="updateNotes"></div>
+    <div id="updateBtns">
+      <button class="bigBtn" id="btnUpdateNow">⬇ ATUALIZAR</button>
+      <button class="smallBtn" id="btnUpdateLater">Depois</button>
+    </div>
+  </div>
 </div>
 
 <div id="lobby" class="screen hidden">
@@ -404,6 +429,67 @@ function lineBlocked(a,b){
 const SERVER_URL='wss://orvex-production.up.railway.app';
 const qs=new URLSearchParams(location.search);
 const SERVER=qs.get('server')||SERVER_URL;
+
+/* ================= AVISO DE ATUALIZAÇÃO =================
+   Ao abrir, o jogo pergunta pro servidor (/version) qual é a versão mais
+   nova. Se a instalada for menor, mostra o aviso com botão ATUALIZAR.
+   APP_VERSION é a versão DESTE aplicativo: trocar a cada nova versão. */
+/*__UPDATE_LOGIC_START__*/
+const APP_VERSION='1.4';
+function cmpVersion(a,b){ // -1 se a<b, 0 se igual, 1 se a>b (ex.: '1.4' x '1.10')
+  const pa=String(a).split('.'),pb=String(b).split('.');
+  for(let i=0;i<Math.max(pa.length,pb.length);i++){
+    const x=parseInt(pa[i],10)||0,y=parseInt(pb[i],10)||0;
+    if(x!==y)return x<y?-1:1;
+  }
+  return 0;
+}
+function updateDecision(installed,info){ // decide se mostra o aviso (função pura, testável)
+  if(!info||!info.latestApp)return {show:false};
+  const latest=String(info.latestApp);
+  if(cmpVersion(installed,latest)>=0)return {show:false,latest};
+  const min=info.minApp?String(info.minApp):null;
+  return {show:true,latest,min,
+    strong:!!(min&&cmpVersion(installed,min)<0), // antiga demais: aviso mais forte, sem travar
+    url:(typeof info.updateUrl==='string'&&/^https?:\/\//.test(info.updateUrl))?info.updateUrl:'',
+    notes:typeof info.notes==='string'?info.notes.slice(0,240):''};
+}
+let updateInfo=null,updateDec=null,updateChecked=false,updateDismissed=false;
+function showUpdateNotice(d){
+  if(!d||!d.show)return;
+  $('updateCard').classList.toggle('strong',!!d.strong);
+  $('updateTitle').textContent=d.strong?'⚠️ Atualização importante!':'🔄 Atualização nova disponível!';
+  $('updateText').textContent='Você está na v'+APP_VERSION+' e já saiu a v'+d.latest+'.';
+  const warn=$('updateWarn');
+  if(d.strong){ warn.textContent='Sua versão é antiga demais e pode parar de funcionar. Atualiza pra continuar jogando sem problema.';
+    warn.classList.remove('hidden'); }
+  else warn.classList.add('hidden');
+  $('updateNotes').textContent=d.notes||'';
+  $('btnUpdateNow').classList.toggle('hidden',!d.url);
+  if(!d.url)$('updateNotes').textContent=(d.notes?d.notes+' ':'')+'Pede o link da versão nova pra quem te mandou o jogo.';
+  $('updateChip').classList.add('hidden');
+  $('updateNotice').classList.remove('hidden');
+}
+function hideUpdateNotice(){ // "Depois": fecha, joga mesmo assim, chip fica no menu
+  $('updateNotice').classList.add('hidden');
+  updateDismissed=true;
+  if(updateDec&&updateDec.show)$('updateChip').classList.remove('hidden');
+}
+function checkForUpdate(){
+  if(updateChecked)return; updateChecked=true;
+  const base=SERVER.replace(/^ws:/,'http:').replace(/^wss:/,'https:').replace(/\/$/,'');
+  const ctrl=('AbortController' in window)?new AbortController():null;
+  const to=ctrl?setTimeout(()=>ctrl.abort(),6000):null;
+  fetch(base+'/version?t='+Date.now(),ctrl?{signal:ctrl.signal}:undefined)
+    .then(r=>r.ok?r.json():null)
+    .then(info=>{ if(to)clearTimeout(to); if(!info)return;
+      updateInfo=info; updateDec=updateDecision(APP_VERSION,info);
+      if(updateDec.show&&!updateDismissed&&phase==='menu')showUpdateNotice(updateDec);
+      else if(updateDec.show&&phase==='menu')$('updateChip').classList.remove('hidden');
+    })
+    .catch(()=>{ if(to)clearTimeout(to); updateChecked=false; }); // sem internet: tenta de novo ao voltar pro menu
+}
+/*__UPDATE_LOGIC_END__*/
 
 /* ================= ESTADO ================= */
 let ws=null,myId=null,roomCode=null,isHost=false,phase='menu',selMode='squad',roomMode='squad',matchmaking=false,searchStart=0,searchTimer=null,countTimer=null; // menu|searching|lobby|found|playing|ended|paused
@@ -718,7 +804,9 @@ function onMsg(m){
 
 /* ================= TELAS ================= */
 function hideAll(){ ['menu','pass','lobby','searching','creator','account','pause','end','hud','controls'].forEach(id=>$(id).classList.add('hidden')); }
-function showMenu(){ phase='menu'; clearInterval(searchTimer); clearInterval(countTimer); hideAll(); $('menu').classList.remove('hidden'); firing=false; aiming=false; adsT=0; if(camera){camera.fov=HIP_FOV;camera.updateProjectionMatrix();} }
+function showMenu(){ phase='menu'; clearInterval(searchTimer); clearInterval(countTimer); hideAll(); $('menu').classList.remove('hidden'); firing=false; aiming=false; adsT=0; if(camera){camera.fov=HIP_FOV;camera.updateProjectionMatrix();}
+  if(updateDec&&updateDec.show)$('updateChip').classList.remove('hidden'); // lembrete no menu
+  checkForUpdate(); } // se a 1ª consulta falhou (sem internet), tenta de novo aqui
 const MODE_LABEL={solo:'👤 SOLO · 1 contra 1',duo:'👥 DUO · 2 contra 2',squad:'🪖 SQUAD · 4 contra 4'};
 function showSearching(){ phase='searching'; hideAll(); $('searching').classList.remove('hidden');
   $('searchMode').textContent=MODE_LABEL[selMode]||selMode;
@@ -1002,6 +1090,13 @@ function playerName(){ return ($('nameInput').value||'').trim().slice(0,14)||'Jo
 function init(){
   buildScene(); makeGun(); bindControls(); checkRotate(); loop();
   try{ const saved=localStorage.getItem('orvexName'); if(saved)$('nameInput').value=saved; }catch(e){}
+  $('version').textContent='ORVEX v'+APP_VERSION;
+  $('btnUpdateLater').onclick=()=>{ audio(); hideUpdateNotice(); };
+  $('updateChip').onclick=()=>{ audio(); showUpdateNotice(updateDec); };
+  $('btnUpdateNow').onclick=()=>{ audio(); if(!updateDec||!updateDec.url)return;
+    const w=window.open(updateDec.url,'_blank'); // no app, o Android abre no navegador
+    if(!w)location.href=updateDec.url; };
+  checkForUpdate(); // ao abrir: tem versão nova?
   renderAccount();
   if(authToken)connect(()=>ensureAuth(()=>{}),true); // retoma a conta salva no aparelho
   $('btnPlay').onclick=()=>{ audio(); try{localStorage.setItem('orvexName',playerName());}catch(e){}
