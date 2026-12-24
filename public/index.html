@@ -197,7 +197,7 @@
     </div>
   </div>
   <div id="entryMsg"></div>
-  <div id="entryVersion">ORVEX v1.8</div>
+  <div id="entryVersion">ORVEX v1.9</div>
 </div>
 
 <div id="menu" class="screen hidden">
@@ -238,7 +238,7 @@
   </div>
   <div id="accountStatus" class="hidden"></div>
   <div id="netStatus"></div>
-  <div id="version">ORVEX v1.8</div>
+  <div id="version">ORVEX v1.9</div>
 </div>
 
 <button id="updateChip" class="hidden">🔄 Atualização disponível</button>
@@ -422,17 +422,34 @@ function buildScene(){
   clock=new THREE.Clock();
   scene.add(new THREE.HemisphereLight(0xdff2ff,0x5a6b4a,.95));
   const sun=new THREE.DirectionalLight(0xfff2d9,.85); sun.position.set(40,60,25); scene.add(sun);
-  // chão
+  // chão: faixas de grama em dois tons bem próximos (visual limpo, sem pesar)
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(MAP*2+30,MAP*2+30),new THREE.MeshLambertMaterial({color:0x7d9b5e}));
   ground.rotation.x=-Math.PI/2; scene.add(ground);
+  const flat=(x,z,w,d,color,y)=>{
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshLambertMaterial({color}));
+    m.rotation.x=-Math.PI/2; m.position.set(x,y===undefined?.025:y,z); scene.add(m); return m;
+  };
+  const decor=(x,y,z,w,h,d,color)=>{
+    const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color}));
+    m.position.set(x,y,z); scene.add(m); return m;
+  };
+  for(let i=0;i<8;i++) flat(-49+i*14,0,14,MAP*2,i%2?0x74945a:0x819f61,.006);
   const road=new THREE.Mesh(new THREE.PlaneGeometry(12,MAP*2),new THREE.MeshLambertMaterial({color:0x565d66}));
   road.rotation.x=-Math.PI/2; road.position.y=.02; scene.add(road);
   const road2=new THREE.Mesh(new THREE.PlaneGeometry(MAP*2,12),new THREE.MeshLambertMaterial({color:0x5d646e}));
   road2.rotation.x=-Math.PI/2; road2.position.y=.015; scene.add(road2);
-  // muros da borda
+  // bordas e faixas centrais das ruas (só desenho no chão, sem colisor)
+  [-6.15,6.15].forEach(x=>flat(x,0,.32,MAP*2,0xd8dde2,.026));
+  [-6.15,6.15].forEach(z=>flat(0,z,MAP*2,.32,0xd8dde2,.024));
+  for(let p=-52;p<=52;p+=8){
+    if(Math.abs(p)>8){ flat(0,p,.45,3.1,0xf2d16b,.03); flat(p,0,3.1,.45,0xf2d16b,.029); }
+  }
+  // muros da borda com uma capinha mais clara em cima
   const wallC=0x8a8f98;
   box(0,-MAP-1,MAP*2+4,2,5,wallC); box(0,MAP+1,MAP*2+4,2,5,wallC);
   box(-MAP-1,0,2,MAP*2+4,5,wallC); box(MAP+1,0,2,MAP*2+4,5,wallC);
+  decor(0,5.16,-MAP-1,MAP*2+4.4,.32,2.4,0xa7adb6); decor(0,5.16,MAP+1,MAP*2+4.4,.32,2.4,0xa7adb6);
+  decor(-MAP-1,5.16,0,2.4,.32,MAP*2+4.4,0xa7adb6); decor(MAP+1,5.16,0,2.4,.32,MAP*2+4.4,0xa7adb6);
   // prédios baixos e caixas de cobertura (simétrico pros dois times)
   const spots=[
     [0,0,10,10,6,0xb08968],[-20,-20,12,9,7,0x9c7a5c],[20,20,12,9,7,0x9c7a5c],
@@ -440,7 +457,7 @@ function buildScene(){
     [-34,0,8,14,5,0x7f8c99],[34,0,8,14,5,0x7f8c99],
     [0,-34,14,8,5,0x8b97a5],[0,34,14,8,5,0x8b97a5],
     [-13,-34,6,6,3.4,0xc46a3a],[13,34,6,6,3.4,0xc46a3a],
-    [13,-34,6,6,3.4,0x3a7ac4],[-13,34,6,6,3.4,0x3a7ac4],
+    [13,-34,6,6,3.4,0x5f7f86],[-13,34,6,6,3.4,0x5f7f86],
     [-38,-38,7,7,4,0x6f7d8c],[38,38,7,7,4,0x6f7d8c],
     [38,-38,7,7,4,0x6f7d8c],[-38,38,7,7,4,0x6f7d8c],
     [-9,-13,4,4,2.2,0xd9a441],[9,13,4,4,2.2,0xd9a441],
@@ -448,18 +465,29 @@ function buildScene(){
     [-26,14,5,5,2.6,0x9aa5b1],[26,-14,5,5,2.6,0x9aa5b1],
     [26,14,5,5,2.6,0x9aa5b1],[-26,-14,5,5,2.6,0x9aa5b1]
   ];
-  spots.forEach(s=>box(s[0],s[1],s[2],s[3],s[4],s[5]));
-  // bases coloridas
-  const baseB=new THREE.Mesh(new THREE.PlaneGeometry(26,10),new THREE.MeshLambertMaterial({color:0x2b6cb0}));
-  baseB.rotation.x=-Math.PI/2; baseB.position.set(0,.03,MAP-6); scene.add(baseB);
-  const baseR=new THREE.Mesh(new THREE.PlaneGeometry(26,10),new THREE.MeshLambertMaterial({color:0xb02b2b}));
-  baseR.rotation.x=-Math.PI/2; baseR.position.set(0,.03,-MAP+6); scene.add(baseR);
+  spots.forEach(s=>{
+    box(s[0],s[1],s[2],s[3],s[4],s[5]);
+    // telhado/tampa e faixa decorativa: detalhe visual, sem mudar colisão nem tiro
+    decor(s[0],s[4]+.17,s[1],s[2]+.65,.34,s[3]+.65,s[4]>=5?0x5f6670:0x8a6a4a);
+    if(s[4]>=5) decor(s[0],s[4]*.66,s[1],s[2]+.14,.24,s[3]+.14,0xd8c7ae);
+    else decor(s[0],s[4]*.55,s[1],s[2]+.12,.2,s[3]+.12,0xe0c28d);
+  });
+  // Nascimento sem bloco azul/vermelho: mesma grama do mapa, só uma
+  // moldura fina e neutra no chão pra pessoa se orientar ao renascer.
+  const spawnPad=z=>{
+    flat(0,z,26,10,0x7f9d63,.012);
+    flat(0,z-5,26,.28,0xe8e4d8,.035); flat(0,z+5,26,.28,0xe8e4d8,.035);
+    flat(-13,z,.28,10,0xe8e4d8,.035); flat(13,z,.28,10,0xe8e4d8,.035);
+  };
+  spawnPad(MAP-6); spawnPad(-MAP+6);
   // árvores simples
   [[-46,-14],[46,14],[-46,26],[46,-26],[-16,-46],[16,46]].forEach(p=>{
     const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.35,.45,2.4,6),new THREE.MeshLambertMaterial({color:0x6b4a2b}));
     trunk.position.set(p[0],1.2,p[1]); scene.add(trunk);
     const top=new THREE.Mesh(new THREE.ConeGeometry(2.1,4.4,7),new THREE.MeshLambertMaterial({color:0x3e7a3a}));
     top.position.set(p[0],4.6,p[1]); scene.add(top);
+    const top2=new THREE.Mesh(new THREE.ConeGeometry(1.45,3.1,7),new THREE.MeshLambertMaterial({color:0x4c8a43}));
+    top2.position.set(p[0],6.35,p[1]); scene.add(top2);
     colliders.push({minX:p[0]-.5,maxX:p[0]+.5,minZ:p[1]-.5,maxZ:p[1]+.5,h:3});
   });
   addEventListener('resize',refreshViewport);
@@ -501,7 +529,7 @@ const SERVER=qs.get('server')||SERVER_URL;
    nova. Se a instalada for menor, mostra o aviso com botão ATUALIZAR.
    APP_VERSION é a versão DESTE aplicativo: trocar a cada nova versão. */
 /*__UPDATE_LOGIC_START__*/
-const APP_VERSION='1.8';
+const APP_VERSION='1.9';
 function cmpVersion(a,b){ // -1 se a<b, 0 se igual, 1 se a>b (ex.: '1.4' x '1.10')
   const pa=String(a).split('.'),pb=String(b).split('.');
   for(let i=0;i<Math.max(pa.length,pb.length);i++){
