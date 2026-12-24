@@ -104,6 +104,16 @@
   #endScore{font-size:6vmin;font-weight:800;margin:2vmin 0 5vmin}
   #pause{background:rgba(5,8,14,.78)}
   #pause h2{font-size:9vmin;font-weight:900;margin-bottom:5vmin}
+  #btnPlay{font-size:7vmin;padding:3vmin 16vmin;border-radius:3vmin;animation:pulse 1.4s ease-in-out infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 1vmin 0 #8a3000,0 0 2vmin rgba(255,106,0,.5)}50%{box-shadow:0 1vmin 0 #8a3000,0 0 6vmin rgba(255,106,0,.95)}}
+  #btnFriends{background:none;border:none;color:#8b93a5;font-weight:700;font-size:3vmin;text-decoration:underline;padding:1vmin}
+  #searching{background:radial-gradient(ellipse at 50% 30%,#241408,#0b0e14 75%)}
+  #searching h2{font-size:7vmin;font-weight:900;letter-spacing:.04em;text-align:center}
+  .spinner{width:16vmin;height:16vmin;border-radius:50%;border:1.6vmin solid rgba(255,170,90,.25);border-top-color:#ff6a00;animation:spin .8s linear infinite;margin-bottom:4vmin}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #searchInfo{font-size:4vmin;color:#ffd9b8;font-weight:800;margin-top:2.5vmin;text-align:center;line-height:1.6}
+  #searchMode{font-size:3.6vmin;color:#ffb37a;font-weight:900;margin-top:1vmin}
+  #countBig{font-size:20vmin;font-weight:900;color:#ffb020;text-shadow:0 0 5vmin rgba(255,140,0,.6);line-height:1}
   #rotateHint{background:#0b0e14;z-index:50;text-align:center;padding:6vmin}
   #rotateHint .ph{font-size:16vmin;animation:rot 1.6s ease-in-out infinite;display:inline-block}
   @keyframes rot{0%,100%{transform:rotate(0)}50%{transform:rotate(90deg)}}
@@ -125,24 +135,27 @@
       <button class="modeCard sel" data-mode="squad"><div class="mName">🪖 SQUAD</div><div class="mSub">4 contra 4</div></button>
     </div>
     <div class="menuRow">
-      <button class="bigBtn" id="btnCreate">➕ CRIAR SALA</button>
+      <button class="bigBtn" id="btnPlay">▶ JOGAR</button>
       <button class="smallBtn" id="btnPass">🎟 PASSE</button>
     </div>
-    <div class="menuRow">
+    <button id="btnFriends">👥 Jogar com amigos (sala por código)</button>
+    <div class="menuRow hidden" id="friendsRow">
+      <button class="smallBtn" id="btnCreate">➕ CRIAR SALA</button>
       <input class="txtInput" id="codeInput" maxlength="4" placeholder="CÓDIGO">
-      <button class="smallBtn" id="btnJoin">🚪 ENTRAR NA SALA</button>
+      <button class="smallBtn" id="btnJoin">🚪 ENTRAR</button>
     </div>
     <div id="netStatus"></div>
   </div>
   <div id="howto">🌐 Online: Solo, Duo ou Squad &nbsp;•&nbsp; 🕹 Analógico: andar &nbsp;•&nbsp; 👆 Arrastar: mirar<br>🎯 Botão laranja: atirar &nbsp;•&nbsp; Primeiro time a 20 eliminações vence</div>
-  <div id="version">ORVEX v1.0</div>
+  <div id="version">ORVEX v1.1</div>
 </div>
 
 <div id="lobby" class="screen hidden">
-  <h2>🌐 SALA ONLINE</h2>
+  <h2 id="lobbyTitle">🌐 SALA ONLINE</h2>
   <div id="lobbyMode" style="font-size:3.6vmin;color:#ffb37a;font-weight:900;margin-top:.5vmin"></div>
-  <div style="font-size:3.2vmin;color:#aeb6c6;font-weight:700;margin-top:1vmin">Manda esse código pros amigos entrarem:</div>
+  <div id="lobbyCodeLabel" style="font-size:3.2vmin;color:#aeb6c6;font-weight:700;margin-top:1vmin">Manda esse código pros amigos entrarem:</div>
   <div id="roomCodeBig">----</div>
+  <div id="countBig" class="hidden">3</div>
   <div class="lobbyTeams">
     <div class="lobbyTeam blue"><h3>🔵 TIME AZUL</h3><div id="teamBlueList"></div></div>
     <div class="lobbyTeam red"><h3>🔴 TIME VERMELHO</h3><div id="teamRedList"></div></div>
@@ -152,6 +165,14 @@
     <button class="bigBtn" id="btnStart">⚔ COMEÇAR</button>
     <button class="smallBtn" id="btnLeave">SAIR</button>
   </div>
+</div>
+
+<div id="searching" class="screen hidden">
+  <div class="spinner"></div>
+  <h2>🔎 PROCURANDO PARTIDA…</h2>
+  <div id="searchMode"></div>
+  <div id="searchInfo">Entrando na fila…</div>
+  <div class="menuBtns"><button class="smallBtn" id="btnCancelSearch">✖ CANCELAR</button></div>
 </div>
 
 <div id="pass" class="screen hidden">
@@ -339,7 +360,7 @@ const qs=new URLSearchParams(location.search);
 const SERVER=qs.get('server')||SERVER_URL;
 
 /* ================= ESTADO ================= */
-let ws=null,myId=null,roomCode=null,isHost=false,phase='menu',selMode='squad',roomMode='squad'; // menu|lobby|playing|ended|paused
+let ws=null,myId=null,roomCode=null,isHost=false,phase='menu',selMode='squad',roomMode='squad',matchmaking=false,searchStart=0,searchTimer=null,countTimer=null; // menu|searching|lobby|found|playing|ended|paused
 const players=new Map(); // id -> {id,name,team,x,y,z,yaw,pitch,hp,alive,mesh,tx,ty,tz,tyaw}
 let scores={blue:0,red:0},timeLeft=180,goal=20;
 const me={x:0,y:0,z:MAP-8,vy:0,yaw:Math.PI,pitch:0,hp:100,alive:true,ammo:30,reloading:false,lastShot:0};
@@ -410,10 +431,12 @@ function connect(cb){
   const to=setTimeout(()=>{ if(ws.readyState!==1){try{ws.close();}catch(e){} netError();} },8000);
   ws.onopen=()=>{clearTimeout(to);cb();};
   ws.onerror=()=>{clearTimeout(to);netError();};
-  ws.onclose=()=>{ if(phase==='playing'||phase==='lobby'){ centerMsg('⚠ Conexão caiu','#ff7070'); setTimeout(()=>showMenu(),1600);} };
+  ws.onclose=()=>{ if(phase==='playing'||phase==='lobby'||phase==='searching'||phase==='found'){ centerMsg('⚠ Conexão caiu','#ff7070'); setTimeout(()=>showMenu(),1600);} };
   ws.onmessage=ev=>{ let m; try{m=JSON.parse(ev.data);}catch(e){return;} onMsg(m); };
 }
-function netError(){ $('netStatus').textContent='⚠ Não conectou no servidor. Confere a internet e tenta de novo.'; }
+function netError(){ $('netStatus').textContent='⚠ Não conectou no servidor. Confere a internet e tenta de novo.';
+  if(phase==='searching'){ $('searchInfo').textContent='⚠ Não conectou no servidor. Confere a internet e tenta de novo.';
+    setTimeout(()=>{if(phase==='searching')showMenu();},2200); } }
 function send(o){ if(ws&&ws.readyState===1)ws.send(JSON.stringify(o)); }
 function syncPlayers(list){
   const seen=new Set();
@@ -428,10 +451,17 @@ function syncPlayers(list){
   for(const [id,p] of players){ if(!seen.has(id)){ if(p.mesh)scene.remove(p.mesh); players.delete(id);} }
 }
 function onMsg(m){
-  if(m.t==='room'){ myId=m.you; roomCode=m.code; isHost=m.host; roomMode=m.mode||'squad'; syncPlayers(m.players); showLobby(); }
+  if(m.t==='queue'){ if(phase==='searching')renderSearch(m); }
+  else if(m.t==='queueCancelled'){ if(phase==='searching')showMenu(); }
+  else if(m.t==='found'){ myId=m.you; roomCode=m.code; isHost=false; matchmaking=true; roomMode=m.mode||selMode;
+    syncPlayers(m.players); showFound(m.countdown||3); sfx.kill(); if(navigator.vibrate)navigator.vibrate(120); }
+  else if(m.t==='room'){ myId=m.you; roomCode=m.code; isHost=m.host; matchmaking=false; roomMode=m.mode||'squad'; syncPlayers(m.players); showLobby(); }
   else if(m.t==='lobby'){ syncPlayers(m.players); if(phase==='lobby')renderLobby(); }
-  else if(m.t==='err'){ $('netStatus').textContent='⚠ '+m.msg; if(phase==='lobby')$('lobbyStatus').textContent='⚠ '+m.msg; }
+  else if(m.t==='err'){ $('netStatus').textContent='⚠ '+m.msg;
+    if(phase==='lobby'||phase==='found')$('lobbyStatus').textContent='⚠ '+m.msg;
+    if(phase==='found'&&/Procurando de novo/.test(m.msg))showSearching(); }
   else if(m.t==='begin'){
+    clearInterval(countTimer); clearInterval(searchTimer);
     goal=m.goal; scores=m.scores; timeLeft=m.timeLeft; syncPlayers(m.players);
     const mine=players.get(myId);
     if(mine){ me.x=mine.x;me.y=0;me.z=mine.z;me.yaw=mine.team==='blue'?0:Math.PI;me.pitch=0;me.hp=100;me.alive=true;me.ammo=30; }
@@ -475,21 +505,44 @@ function onMsg(m){
 }
 
 /* ================= TELAS ================= */
-function hideAll(){ ['menu','pass','lobby','pause','end','hud','controls'].forEach(id=>$(id).classList.add('hidden')); }
-function showMenu(){ phase='menu'; hideAll(); $('menu').classList.remove('hidden'); firing=false; }
+function hideAll(){ ['menu','pass','lobby','searching','pause','end','hud','controls'].forEach(id=>$(id).classList.add('hidden')); }
+function showMenu(){ phase='menu'; clearInterval(searchTimer); clearInterval(countTimer); hideAll(); $('menu').classList.remove('hidden'); firing=false; }
+const MODE_LABEL={solo:'👤 SOLO · 1 contra 1',duo:'👥 DUO · 2 contra 2',squad:'🪖 SQUAD · 4 contra 4'};
+function showSearching(){ phase='searching'; hideAll(); $('searching').classList.remove('hidden');
+  $('searchMode').textContent=MODE_LABEL[selMode]||selMode;
+  $('searchInfo').textContent='Entrando na fila…';
+  searchStart=Date.now(); clearInterval(searchTimer);
+  searchTimer=setInterval(()=>{ const el=$('searchElapsed'); if(el)el.textContent=Math.floor((Date.now()-searchStart)/1000)+'s'; },500); }
+function renderSearch(m){
+  $('searchInfo').innerHTML='Procurando partida… <b>'+m.count+'/'+m.needed+'</b> jogadores na fila<br>'+
+    '<span style="font-size:3.2vmin;color:#aeb6c6">tempo de busca: <span id="searchElapsed">'+Math.floor((Date.now()-searchStart)/1000)+'s</span>'+
+    (m.count>=2?' · começa já já com quem tiver':' · esperando mais um jogador')+'</span>'; }
+function showFound(countdown){ phase='found'; clearInterval(searchTimer); hideAll(); $('lobby').classList.remove('hidden');
+  renderLobby();
+  let left=Math.max(1,Math.round(countdown));
+  $('countBig').textContent=left; beep(660,.12,'sine',.16);
+  clearInterval(countTimer);
+  countTimer=setInterval(()=>{ left--; if(left<=0){clearInterval(countTimer);$('countBig').textContent='⚔';}
+    else{$('countBig').textContent=left;beep(660,.12,'sine',.16);} },1000); }
 function showLobby(){ phase='lobby'; hideAll(); $('lobby').classList.remove('hidden'); renderLobby(); }
 function renderLobby(){
+  const found=phase==='found';
+  $('lobbyTitle').textContent=found?'🎉 PARTIDA ENCONTRADA!':'🌐 SALA ONLINE';
+  $('roomCodeBig').classList.toggle('hidden',found);
+  $('lobbyCodeLabel').classList.toggle('hidden',found);
+  $('countBig').classList.toggle('hidden',!found);
   $('roomCodeBig').textContent=roomCode||'----';
-  $('lobbyMode').textContent='Modo: '+({solo:'👤 SOLO · 1 contra 1',duo:'👥 DUO · 2 contra 2',squad:'🪖 SQUAD · 4 contra 4'}[roomMode]||roomMode);
+  $('lobbyMode').textContent='Modo: '+(MODE_LABEL[roomMode]||roomMode);
   const blue=[...players.values()].filter(p=>p.team==='blue'), red=[...players.values()].filter(p=>p.team==='red');
   const row=p=>'<div class="lobbyPlayer">'+(p.id===myId?'⭐ ':'')+esc(p.name)+(p.host?' 👑':'')+'</div>';
   $('teamBlueList').innerHTML=blue.map(row).join('')||'<div class="lobbyPlayer dim">ninguém ainda</div>';
   $('teamRedList').innerHTML=red.map(row).join('')||'<div class="lobbyPlayer dim">ninguém ainda</div>';
   const canStart=blue.length>=1&&red.length>=1;
-  $('btnStart').classList.toggle('hidden',!isHost);
+  $('btnStart').classList.toggle('hidden',found||!isHost);
   $('btnStart').disabled=!canStart;
   $('btnStart').style.opacity=canStart?1:.45;
-  $('lobbyStatus').textContent=canStart?(isHost?'Todo mundo pronto? Toca em COMEÇAR!':'Esperando o dono da sala começar…'):'Precisa de pelo menos 1 jogador em cada time. Manda o código pros amigos!';
+  $('lobbyStatus').textContent=found?'Prepara! A partida vai começar…':
+    (canStart?(isHost?'Todo mundo pronto? Toca em COMEÇAR!':'Esperando o dono da sala começar…'):'Precisa de pelo menos 1 jogador em cada time. Manda o código pros amigos!');
 }
 function startMatchUI(){ phase='playing'; hideAll(); $('hud').classList.remove('hidden'); $('controls').classList.remove('hidden'); updateHUD(); }
 function updateHUD(){
@@ -572,7 +625,7 @@ function loop(){
   requestAnimationFrame(loop);
   const dt=Math.min(clock.getDelta(),.05);
   if(phase==='playing')step(dt);
-  else if(phase==='menu'||phase==='lobby'){ // câmera passeando no menu
+  else if(phase==='menu'||phase==='lobby'||phase==='searching'||phase==='found'){ // câmera passeando no menu
     const t=performance.now()*.00006;
     camera.position.set(Math.sin(t)*34,15,Math.cos(t)*34);
     camera.lookAt(0,2,0);
@@ -641,6 +694,11 @@ function playerName(){ return ($('nameInput').value||'').trim().slice(0,14)||'Jo
 function init(){
   buildScene(); makeGun(); bindControls(); checkRotate(); loop();
   try{ const saved=localStorage.getItem('orvexName'); if(saved)$('nameInput').value=saved; }catch(e){}
+  $('btnPlay').onclick=()=>{ audio(); try{localStorage.setItem('orvexName',playerName());}catch(e){}
+    matchmaking=true; showSearching();
+    connect(()=>{ if(phase==='searching')send({t:'queue',name:playerName(),mode:selMode}); }); };
+  $('btnCancelSearch').onclick=()=>{ send({t:'cancelQueue'}); showMenu(); };
+  $('btnFriends').onclick=()=>{ $('friendsRow').classList.toggle('hidden'); };
   $('btnCreate').onclick=()=>{ audio(); try{localStorage.setItem('orvexName',playerName());}catch(e){}
     $('netStatus').textContent='Conectando…'; connect(()=>send({t:'create',name:playerName(),mode:selMode})); };
   $('btnJoin').onclick=()=>{ audio(); const code=($('codeInput').value||'').trim().toUpperCase();
@@ -655,7 +713,8 @@ function init(){
   $('btnLeave').onclick=()=>{ send({t:'leave'}); if(ws)ws.close(); ws=null; players.clear(); showMenu(); };
   $('btnResume').onclick=()=>{phase='playing';$('pause').classList.add('hidden');};
   $('btnQuit').onclick=()=>{ send({t:'leave'}); if(ws)ws.close(); ws=null; players.clear(); showMenu(); };
-  $('btnAgain').onclick=()=>{ if(isHost){send({t:'start'});} else {showLobby();} };
+  $('btnAgain').onclick=()=>{ if(matchmaking){ selMode=roomMode; showSearching(); send({t:'queue',name:playerName(),mode:roomMode}); }
+    else if(isHost){send({t:'start'});} else {showLobby();} };
   $('btnMenu').onclick=()=>{ send({t:'leave'}); if(ws)ws.close(); ws=null; players.clear(); showMenu(); };
 }
 addEventListener('DOMContentLoaded',init);
