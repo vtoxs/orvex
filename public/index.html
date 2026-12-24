@@ -181,7 +181,7 @@
     </div>
   </div>
   <div id="entryMsg"></div>
-  <div id="entryVersion">ORVEX v1.6</div>
+  <div id="entryVersion">ORVEX v1.7</div>
 </div>
 
 <div id="menu" class="screen hidden">
@@ -211,7 +211,7 @@
     <div id="netStatus"></div>
   </div>
   <div id="howto">🌐 Online: Solo, Duo ou Squad &nbsp;•&nbsp; 🕹 Analógico: andar &nbsp;•&nbsp; 👆 Arrastar: mirar<br>🎯 Botão laranja: atirar &nbsp;•&nbsp; 🔭 Segurar MIRA: aproxima a visão &nbsp;•&nbsp; Primeiro time a 20 eliminações vence</div>
-  <div id="version">ORVEX v1.6</div>
+  <div id="version">ORVEX v1.7</div>
 </div>
 
 <button id="updateChip" class="hidden">🔄 Atualização disponível</button>
@@ -475,7 +475,7 @@ const SERVER=qs.get('server')||SERVER_URL;
    nova. Se a instalada for menor, mostra o aviso com botão ATUALIZAR.
    APP_VERSION é a versão DESTE aplicativo: trocar a cada nova versão. */
 /*__UPDATE_LOGIC_START__*/
-const APP_VERSION='1.6';
+const APP_VERSION='1.7';
 function cmpVersion(a,b){ // -1 se a<b, 0 se igual, 1 se a>b (ex.: '1.4' x '1.10')
   const pa=String(a).split('.'),pb=String(b).split('.');
   for(let i=0;i<Math.max(pa.length,pb.length);i++){
@@ -630,93 +630,164 @@ function ensureAuth(cb){ // se tem token, retoma a sessão neste socket antes de
 function flushAuthWaiters(){ const w=authWaiters; authWaiters=[]; w.forEach(f=>f()); }
 let gun,muzzle,lastSnapSend=0,respawnAt=0,previewMesh=null,previewStage=null;
 
+/*__CHARACTER_START__*/
+/* Personagem arredondado estilo jogo mobile (modelagem original, inspirada no
+   genero, sem copiar personagem/asset de nenhum jogo): cabeca redonda com
+   rosto, corpo de capsulas/esferas/cilindros, bracos e pernas articulados
+   segurando o rifle, animacao de andar/correr. Nada de caixas quadradas.
+   Leve pro Galaxy A16: poucos segmentos e geometrias/materiais reutilizados. */
+function characterProportions(fem){
+  return fem
+    ? {shoulder:.34,hip:.17,chest:.30,waist:.235,arm:.085,leg:.105,head:.255}
+    : {shoulder:.40,hip:.155,chest:.345,waist:.27,arm:.098,leg:.12,head:.27};
+}
+function walkPose(phase,move){ // move: 0 parado .. 1 correndo
+  const m=Math.max(0,Math.min(1,move||0)), s=Math.sin(phase), c=Math.cos(phase);
+  return {
+    legL:s*.68*m, legR:-s*.68*m,                       // pernas balancando
+    shinL:Math.max(0,-c)*.85*m+.04, shinR:Math.max(0,c)*.85*m+.04, // joelho dobra
+    armSway:s*.16*m, elbowPump:Math.abs(c)*.14*m,      // bracos+rifle balancam juntos
+    torsoLean:.06+.13*m, torsoTwist:s*.07*m,
+    bob:Math.abs(Math.cos(phase))*.055*m,              // corpo sobe/desce correndo
+    breathe:Math.sin(phase*.32)*.012*(1-m)             // parado: respira de leve
+  };
+}
+const _matCache={},_geoCache={};
+function charMat(color){ return _matCache[color]||(_matCache[color]=new THREE.MeshLambertMaterial({color})); }
+function charGeo(key,make){ return _geoCache[key]||(_geoCache[key]=make()); }
 function makePlayerMesh(team,name,look){
-  // Soldado tatico estilo SWAT com formas 3D leves (sem modelo pesado):
-  // uniforme preto/azul escuro, capacete com oculos, mascara, colete com bolsos,
-  // joelheiras, botas e rifle nas maos. Time aparece nos detalhes (azul/vermelho).
   const g=new THREE.Group();
   const accent=team==='blue'?0x2b7de0:0xe03a2b;
   look=look||myLook;
-  const fem=look.g==='f';
-  const uni=new THREE.MeshLambertMaterial({color:OUTFIT_COLORS[look.outfit]??0x232a36}); // roupa escolhida
-  const uni2=uni;
-  const black=new THREE.MeshLambertMaterial({color:0x14171d});    // colete/capacete
-  const gear=new THREE.MeshLambertMaterial({color:0x1b2029});     // bolsos/joelheira
-  const acc=new THREE.MeshLambertMaterial({color:accent});        // detalhe do time
-  const skin=new THREE.MeshLambertMaterial({color:SKIN_TONES[look.skin]??0xe0aa7e});
-  const hairMat=new THREE.MeshLambertMaterial({color:HAIR_COLORS[look.hairColor]??0x17181c});
-  const glass=new THREE.MeshLambertMaterial({color:0x0d1b26});    // oculos escuros
-  function part(geo,mat,x,y,z,rx,ry,rz){
+  const fem=look.g==='f', P=characterProportions(fem);
+  const uni=charMat(OUTFIT_COLORS[look.outfit]??0x232a36);  // roupa escolhida
+  const dark=charMat(0x171b23), gear=charMat(0x232936), acc=charMat(accent);
+  const skin=charMat(SKIN_TONES[look.skin]??0xe0aa7e);
+  const hairMat=charMat(HAIR_COLORS[look.hairColor]??0x17181c);
+  const glass=charMat(0x10222e), white=charMat(0xf2f4f6), shoeMat=charMat(0x20242e);
+  const SPH=charGeo('sph',()=>new THREE.SphereGeometry(1,12,9));
+  const CAP=charGeo('cap',()=>new THREE.CapsuleGeometry(1,1,3,9)); // raio 1, miolo 1
+  const CYL=charGeo('cyl',()=>new THREE.CylinderGeometry(1,1,1,10));
+  const CONE=charGeo('cone',()=>new THREE.ConeGeometry(1,1,9));
+  const TOR=charGeo('tor',()=>new THREE.TorusGeometry(1,.05,7,20));
+  function add(parent,geo,mat,x,y,z,sx,sy,sz,rx,ry,rz){
     const m=new THREE.Mesh(geo,mat); m.position.set(x,y,z);
-    if(rx)m.rotation.x=rx; if(ry)m.rotation.y=ry; if(rz)m.rotation.z=rz;
-    g.add(m); return m;
+    m.scale.set(sx,sy,sz); if(rx)m.rotation.x=rx; if(ry)m.rotation.y=ry; if(rz)m.rotation.z=rz;
+    parent.add(m); return m;
   }
-  const B=(w,h2,d)=>new THREE.BoxGeometry(w,h2,d);
-  // pernas + botas + joelheiras
-  [-0.17,0.17].forEach(x=>{
-    part(B(.26,.78,.3),uni,x,.55,0);                       // perna da calca
-    part(B(.28,.3,.34),gear,x,.52,-.05);                   // joelheira
-    part(B(.27,.18,.46),black,x,.09,-.06);                 // bota
-    part(B(.28,.1,.32),black,x,.97,0);                     // coxa/cinto baixo
-  });
-  part(B(.16,.3,.12),gear,.36,.78,.02);                    // coldre na perna
-  // quadril e colete tatico
-  part(B(fem?.62:.56,.24,.38),black,0,1.08,0);             // cinto/quadril
-  part(B(fem?.56:.66,.72,fem?.4:.44),uni2,0,1.42,0);        // tronco (feminino mais estreito)
-  part(B(.6,.62,.16),black,0,1.44,-.27);                   // placa do colete (frente)
-  part(B(.6,.62,.14),black,0,1.44,.27);                    // placa das costas
-  [-0.19,0,0.19].forEach(x=>part(B(.16,.2,.09),gear,x,1.28,-.38)); // bolsos do colete
-  part(B(.3,.14,.08),gear,0,1.62,-.38);                    // bolso superior
-  part(B(.62,.09,.47),acc,0,1.72,0);                       // faixa do time no peito
-  part(B(.2,.16,.1),gear,-.42,1.05,.05);                   // pouch lateral
-  // ombreiras + bracos segurando o rifle
-  part(B(.24,.2,.3),black,-.45,1.68,0);                    // ombreira esq
-  part(B(.24,.2,.3),black,.45,1.68,0);                     // ombreira dir
-  part(B(.1,.14,.2),acc,-.58,1.66,0);                      // patch do time no braco
-  part(B(.1,.14,.2),acc,.58,1.66,0);
-  part(B(.2,.52,.22),uni,-.47,1.38,-.1,.5,0,.25);          // braco esq (pra frente)
-  part(B(.2,.52,.22),uni,.47,1.38,-.08,.65,0,-.2);         // braco dir (gatilho)
-  part(B(.16,.16,.16),black,-.3,1.18,-.42);                // luva esq no rifle
-  part(B(.16,.16,.16),black,.3,1.3,-.3);                   // luva dir no punho
-  // cabeca: mascara, oculos, capacete
-  part(B(.4,.44,.4),skin,0,1.94,0);                        // cabeca
-  part(B(.42,.26,.42),black,0,1.84,-.02);                  // mascara (metade de baixo)
-  part(B(.42,.13,.1),glass,0,2.0,-.2);                     // oculos tatico
-  const helmet=part(new THREE.SphereGeometry(.31,10,7,0,Math.PI*2,0,Math.PI*.55),black,0,2.06,0);
-  helmet.scale.set(1,.92,1.05);                            // capacete
-  part(B(.5,.07,.52),acc,0,2.08,0);                        // faixa do time no capacete
-  part(B(.1,.16,.24),gear,-.3,1.96,0);                     // protetor de ouvido esq
-  part(B(.1,.16,.24),gear,.3,1.96,0);                      // protetor de ouvido dir
-  // cabelo (estilo escolhido) — capacete some no moicano pra aparecer
-  const hairStyle=look.hair|0;
-  if(hairStyle===2){ // moicano
-    helmet.visible=false;
-    part(B(.12,.34,.5),hairMat,0,2.32,0);
-    part(B(.42,.1,.1),glass,0,2.14,-.18);                  // oculos na testa
-  }else if(hairStyle===3){ // longo: laterais e costas por baixo do capacete
-    part(B(.12,.85,.34),hairMat,-.27,1.62,.02);
-    part(B(.12,.85,.34),hairMat,.27,1.62,.02);
-    part(B(.44,.95,.12),hairMat,0,1.6,.26);
-  }else if(hairStyle===4){ // rabo de cavalo
-    part(B(.16,.7,.16),hairMat,0,1.68,.36,.18,0,0);
-    part(B(.2,.14,.2),acc,0,2.02,.3);                      // presilha do time
-  }else if(hairStyle===5){ // coque
-    part(new THREE.SphereGeometry(.17,8,7),hairMat,0,2.18,.3);
-  }else if(hairStyle===0){ // curto: aparece nas laterais
-    part(B(.44,.2,.44),hairMat,0,1.98,.03);
-  } // raspado: so capacete
-  // rifle nas maos, apontado pra frente e levemente pra baixo
+  const ball=(par,mat,x,y,z,r,sy,sz)=>add(par,SPH,mat,x,y,z,r,r*(sy||1),r*(sz||1));
+  // capsula vertical: raio r, comprimento total aprox. len (miolo escala junto)
+  const limb=(par,mat,x,y,z,r,len,rx,rz)=>add(par,CAP,mat,x,y,z,r,Math.max(.05,(len-2*r)/2),r,rx,0,rz);
+  const disc=(par,mat,x,y,z,r,h,rx,rz)=>add(par,CYL,mat,x,y,z,r,h,r,rx,0,rz);
+
+  /* ---------- pernas articuladas (quadril -> joelho -> tenis) ---------- */
+  function makeLeg(side){
+    const hip=new THREE.Group(); hip.position.set(side*P.hip,1.02,0); g.add(hip);
+    limb(hip,uni,0,-.24,0,P.leg,.52);                              // coxa arredondada
+    ball(hip,uni,0,-.02,0,P.leg*1.05);                             // quadril redondo
+    const knee=new THREE.Group(); knee.position.y=-.48; hip.add(knee);
+    ball(knee,gear,0,0,-.07,P.leg*.92,.85,.55);                    // joelheira redonda
+    limb(knee,uni,0,-.2,0,P.leg*.82,.44);                          // canela
+    disc(knee,acc,0,-.36,0,P.leg*.86,.07);                         // faixa do time na meia
+    const shoe=new THREE.Group(); shoe.position.set(0,-.47,0); knee.add(shoe);
+    ball(shoe,shoeMat,0,-.02,-.07,.105,.72,1.55);                  // tenis arredondado
+    ball(shoe,white,0,-.085,-.07,.108,.34,1.6);                    // sola clara
+    ball(shoe,acc,0,.015,-.19,.07,.6,.8);                          // biqueira do time
+    return {hip,knee};
+  }
+  const legL=makeLeg(-1), legR=makeLeg(1);
+
+  /* ---------- tronco: cintura, peito, colete tatico ---------- */
+  const torso=new THREE.Group(); torso.position.y=1.04; g.add(torso);
+  ball(torso,uni,0,.02,0,P.waist+.05,.78,.86);                     // quadril/cintura
+  disc(torso,dark,0,.1,0,P.waist+.045,.11);                        // cinto
+  ball(torso,acc,0,.1,-(P.waist+.03),.055,.8,.5);                  // fivela do time
+  ball(torso,uni,0,.32,0,P.chest,1.02,.78);                        // peito arredondado
+  if(fem)ball(torso,uni,0,.4,-.16,.21,.82,.72);                    // silhueta feminina, sem exagero
+  ball(torso,dark,0,.36,-.2,P.chest*.86,1.05,.5);                  // placa do colete (frente)
+  ball(torso,dark,0,.36,.2,P.chest*.86,1.05,.48);                  // placa das costas
+  [-.14,.14].forEach(x=>ball(torso,gear,x,.22,-.34,.09,1.15,.6)); // bolsos redondos
+  ball(torso,gear,0,.52,-.33,.11,.72,.55);                         // bolso superior
+  add(torso,TOR,acc,0,.58,0,P.chest+.01,P.chest*.8,1,Math.PI/2);   // faixa do time no peito
+
+  /* ---------- bracos articulados segurando o rifle ---------- */
+  function makeArm(side){
+    const sh=new THREE.Group(); sh.position.set(side*P.shoulder,.56,0); torso.add(sh);
+    ball(sh,dark,side*.03,.02,0,.135,.9,1);                        // ombreira redonda
+    ball(sh,acc,side*.13,.02,0,.07,.9,.9);                         // patch do time
+    limb(sh,uni,0,-.17,0,P.arm,.4);                                // braco
+    const el=new THREE.Group(); el.position.y=-.36; sh.add(el);
+    ball(el,uni,0,0,0,P.arm*.95);                                  // cotovelo
+    limb(el,skin,0,-.15,0,P.arm*.8,.36);                           // antebraco
+    disc(el,acc,0,-.27,0,P.arm*.84,.06);                           // munhequeira do time
+    ball(el,dark,0,-.35,0,.085,.9,1.1);                            // mao/luva
+    return {sh,el};
+  }
+  const armL=makeArm(-1), armR=makeArm(1);
+  // pose base: os dois bracos pra frente, maos no rifle
+  armR.sh.rotation.set(.62,0,-.28); armR.el.rotation.x=.82;        // mao do gatilho
+  armL.sh.rotation.set(1.02,0,.5);  armL.el.rotation.x=.3;         // mao de apoio
+
+  /* ---------- rifle arredondado nas maos ---------- */
   const rifle=new THREE.Group();
-  const rmat=new THREE.MeshLambertMaterial({color:0x101318});
-  const rbody=new THREE.Mesh(B(.09,.16,.78),rmat); rifle.add(rbody);
-  const rbarrel=new THREE.Mesh(new THREE.CylinderGeometry(.028,.028,.42,7),rmat);
-  rbarrel.rotation.x=Math.PI/2; rbarrel.position.set(0,.03,-.58); rifle.add(rbarrel);
-  const rmag=new THREE.Mesh(B(.07,.26,.12),gear); rmag.position.set(0,-.18,-.08); rmag.rotation.x=.25; rifle.add(rmag);
-  const rsight=new THREE.Mesh(B(.05,.1,.16),rmat); rsight.position.set(0,.14,-.05); rifle.add(rsight);
-  const rstock=new THREE.Mesh(B(.08,.14,.3),rmat); rstock.position.set(0,-.02,.5); rifle.add(rstock);
-  rifle.position.set(.12,1.3,-.48); rifle.rotation.x=.1; rifle.rotation.y=.12;
-  g.add(rifle);
-  // nome acima da cabeca
+  const rmat=charMat(0x14181f), rmat2=charMat(0x2a303c);
+  add(rifle,CAP,rmat,0,0,0,.055,.3,.055,Math.PI/2);                // corpo
+  add(rifle,CAP,rmat2,0,.01,-.42,.048,.2,.048,Math.PI/2);          // guarda-mao
+  disc(rifle,rmat,0,.015,-.72,.02,.3,Math.PI/2);                   // cano
+  ball(rifle,rmat,0,.015,-.87,.038,.9,1.3);                        // freio de boca
+  add(rifle,CONE,acc,0,.09,-.8,.018,.07,.018);                     // massa de mira do time
+  ball(rifle,rmat,0,.1,-.08,.05,1,1.5);                            // mira reflex
+  ball(rifle,glass,0,.105,-.16,.032,1,.4);                         // lente
+  limb(rifle,rmat2,0,-.15,-.14,.042,.26,.35);                      // carregador curvo
+  limb(rifle,gear,0,-.13,.14,.045,.22,.5);                         // empunhadura
+  add(rifle,CAP,rmat,0,-.01,.34,.05,.14,.05,Math.PI/2);            // coronha
+  rifle.position.set(.1,.3,-.42); rifle.rotation.set(.06,.1,0);
+  torso.add(rifle);
+
+  /* ---------- cabeca redonda com rosto ---------- */
+  const head=new THREE.Group(); head.position.y=.74; torso.add(head);
+  disc(head,skin,0,-.06,0,.085,.16);                               // pescoco
+  ball(head,skin,0,.14,0,P.head,1.08,.96);                         // cabeca redonda
+  ball(head,skin,-P.head*.98,.13,0,.05,.8,.6);                     // orelha esq
+  ball(head,skin,P.head*.98,.13,0,.05,.8,.6);                      // orelha dir
+  ball(head,skin,0,.1,-P.head*.96,.045,.8,.7);                     // nariz
+  ball(head,charMat(0x1a1d24),-.09,.19,-P.head*.9,.032,1.25,.5);   // olho esq
+  ball(head,charMat(0x1a1d24),.09,.19,-P.head*.9,.032,1.25,.5);    // olho dir
+  ball(head,dark,0,-.03,-.1,P.head*.92,.72,.82);                   // mascara tatica (boca/queixo)
+  add(head,TOR,dark,0,.16,0,P.head+.015,P.head+.015,1,0,0,.0);     // arco do headset
+  ball(head,gear,-P.head-0.01,.14,0,.075,1.1,.9);                  // fone esq
+  ball(head,gear,P.head+0.01,.14,0,.075,1.1,.9);                   // fone dir
+  limb(head,dark,-P.head-.02,-.02,-.1,.02,.16,.5);                 // microfone
+
+  /* ---------- cabelo / capacete conforme a criacao ---------- */
+  const hs=look.hair|0, hr=P.head;
+  const hairCap=(y,back,sy)=>{ const h=ball(head,hairMat,0,y,back,hr*1.04,sy||.92,1); return h; };
+  if(hs===1){ // raspado: capacete tatico arredondado
+    const helm=add(head,charGeo('helm',()=>new THREE.SphereGeometry(1,14,9,0,Math.PI*2,0,Math.PI*.58)),
+      dark,0,.2,0,hr*1.18,hr*1.1,hr*1.22);
+    add(head,TOR,acc,0,.3,0,hr*1.12,hr*1.16,1,Math.PI/2);          // faixa do time
+    ball(head,glass,0,.34,-hr*1.05,.09,.55,.5);                    // oculos no capacete
+  }else if(hs===2){ // moicano: crista de cones arredondados
+    hairCap(.2,.05,.8);
+    for(let i=0;i<5;i++)add(head,CONE,hairMat,0,.5-Math.abs(i-2)*.035,-.18+i*.1,.075,.3-Math.abs(i-2)*.04,.13,-.25+i*.12);
+  }else if(hs===3){ // longo: topo + laterais e costas caindo
+    hairCap(.22,.06,.95);
+    limb(head,hairMat,-hr*.95,-.18,.05,.085,.72,0,.06);
+    limb(head,hairMat,hr*.95,-.18,.05,.085,.72,0,-.06);
+    limb(head,hairMat,0,-.2,hr*.82,.17,.8,.1);
+  }else if(hs===4){ // rabo de cavalo
+    hairCap(.22,.05,.95);
+    ball(head,acc,0,.34,hr*.85,.06);                               // presilha do time
+    limb(head,hairMat,0,-.05,hr*1.15,.085,.66,.32);
+  }else if(hs===5){ // coque
+    hairCap(.22,.05,.95);
+    ball(head,hairMat,0,.48,hr*.55,.13);                           // coque redondo
+  }else{ // curto: topete arredondado
+    hairCap(.24,.04,.85);
+    ball(head,hairMat,0,.34,-hr*.55,.15,.7,.9);                    // franja/topete
+  }
+
+  /* ---------- placa de nome (so aliado ve; logica em shouldShowNamePlate) ---------- */
   const cv=document.createElement('canvas'); cv.width=256; cv.height=64;
   const cx=cv.getContext('2d'); cx.textAlign='center'; cx.textBaseline='middle';
   const label=String(name||'').slice(0,14);
@@ -728,8 +799,33 @@ function makePlayerMesh(team,name,look){
   const plate=namePlateLayout(9,72);
   sp.scale.set(plate.w,plate.h,1); sp.position.y=2.52; sp.renderOrder=5; g.add(sp);
   g.userData.nameSprite=sp;
+  g.userData.rig={torso,head,armL,armR,legL,legR,rifle,
+    baseArmL:armL.sh.rotation.x,baseArmR:armR.sh.rotation.x,
+    baseElL:armL.el.rotation.x,baseElR:armR.el.rotation.x};
+  g.userData.animPhase=Math.random()*6.28;
   scene.add(g); return g;
 }
+/* Anima o personagem: parado respira, andando/correndo balanca pernas e
+   bracos (com o rifle), no ar encolhe as pernas. speed em m/s aprox. */
+function animatePlayerMesh(mesh,speed,dt,airborne){
+  const rig=mesh&&mesh.userData.rig; if(!rig)return;
+  const move=Math.max(0,Math.min(1,(speed||0)/7));
+  mesh.userData.animPhase=(mesh.userData.animPhase||0)+dt*(2.2+move*8.5);
+  const pose=walkPose(mesh.userData.animPhase,airborne?0:move);
+  rig.legL.hip.rotation.x=airborne?.55:pose.legL;
+  rig.legR.hip.rotation.x=airborne?-.3:pose.legR;
+  rig.legL.knee.rotation.x=airborne?-.95:-pose.shinL;
+  rig.legR.knee.rotation.x=airborne?-.55:-pose.shinR;
+  rig.armL.sh.rotation.x=rig.baseArmL+pose.armSway;
+  rig.armR.sh.rotation.x=rig.baseArmR-pose.armSway*.7;
+  rig.armL.el.rotation.x=rig.baseElL+pose.elbowPump;
+  rig.armR.el.rotation.x=rig.baseElR+pose.elbowPump*.6;
+  rig.torso.rotation.x=pose.torsoLean;
+  rig.torso.rotation.y=pose.torsoTwist;
+  rig.torso.position.y=1.04+pose.bob+pose.breathe;
+  rig.head.rotation.y=Math.sin(mesh.userData.animPhase*.32)*.08*(1-move);
+}
+/*__CHARACTER_END__*/
 
 function makeGun(){
   gun=new THREE.Group();
@@ -740,22 +836,26 @@ function makeGun(){
   function gpart(geo,mat,x,y,z,rx){
     const m=new THREE.Mesh(geo,mat); m.position.set(x,y,z); if(rx)m.rotation.x=rx; gun.add(m); return m;
   }
-  const B=(w,h2,d)=>new THREE.BoxGeometry(w,h2,d);
-  gpart(B(.085,.13,.5),dark,0,0,.02);                       // corpo/receptor
-  gpart(B(.075,.1,.34),darker,0,.005,-.4);                  // guarda-mao (handguard)
-  [-.52,-.44,-.36,-.28].forEach(z=>gpart(B(.09,.035,.035),dark,0,.065,z)); // trilho superior
+  // arma arredondada, mesmo estilo do personagem: capsulas e esferas
+  const CAPG=new THREE.CapsuleGeometry(1,1,3,9), SPHG=new THREE.SphereGeometry(1,10,8);
+  function capsule(mat,x,y,z,r,len,rx){ const m=gpart(CAPG,mat,x,y,z,rx||0);
+    m.scale.set(r,Math.max(.03,(len-2*r)/2),r); return m; }
+  function blob(mat,x,y,z,r,sy,sz){ const m=gpart(SPHG,mat,x,y,z); m.scale.set(r,r*sy,r*sz); return m; }
+  capsule(dark,0,0,.02,.052,.52,Math.PI/2);                 // corpo/receptor
+  capsule(darker,0,.005,-.4,.046,.36,Math.PI/2);           // guarda-mao (handguard)
+  [-.52,-.44,-.36,-.28].forEach(z=>blob(dark,0,.06,z,.032,.55,.7)); // trilho superior
   const barrel=gpart(new THREE.CylinderGeometry(.021,.021,.3,8),darker,0,.02,-.68);
   barrel.rotation.x=Math.PI/2;                              // cano
-  gpart(B(.055,.07,.09),dark,0,.02,-.83);                   // freio de boca
-  gpart(B(.018,.075,.018),orange,0,.105,-.78);              // massa de mira (ponta laranja, fina)
-  gpart(B(.07,.09,.16),darker,0,.115,-.08);                 // mira reflex (caixa)
-  gpart(B(.05,.055,.012),new THREE.MeshBasicMaterial({color:0x7ec3ff}),0,.12,-.165); // lente da mira
-  gpart(B(.07,.24,.11),dark,0,-.17,-.12,.32);               // carregador inclinado
-  gpart(B(.065,.16,.1),dark,0,-.27,-.04,.55);               // ponta do carregador (curva)
-  gpart(B(.075,.2,.09),gripMat,0,-.15,.17,.38);             // empunhadura
-  gpart(B(.06,.14,.07),gripMat,0,-.13,-.42,.2);             // apoio frontal
-  gpart(B(.075,.11,.26),dark,0,-.015,.38);                  // coronha
-  gpart(B(.08,.16,.04),darker,0,-.03,.52);                  // soleira
+  blob(dark,0,.02,-.83,.04,.9,1.4);                         // freio de boca
+  capsule(orange,0,.1,-.78,.011,.09);                       // massa de mira (ponta laranja, fina)
+  blob(darker,0,.115,-.08,.05,.95,1.7);                     // mira reflex (caixa)
+  blob(new THREE.MeshBasicMaterial({color:0x7ec3ff}),0,.12,-.165,.034,.85,.3); // lente da mira
+  capsule(dark,0,-.17,-.12,.04,.28,.32);                    // carregador inclinado
+  capsule(dark,0,-.27,-.04,.036,.2,.55);                    // ponta do carregador (curva)
+  capsule(gripMat,0,-.15,.17,.042,.24,.38);                 // empunhadura
+  capsule(gripMat,0,-.13,-.42,.034,.17,.2);                 // apoio frontal
+  capsule(dark,0,-.015,.38,.048,.3,Math.PI/2);              // coronha
+  blob(darker,0,-.03,.52,.055,1.5,.45);                     // soleira
   muzzle=new THREE.Mesh(new THREE.SphereGeometry(.075,8,8),new THREE.MeshBasicMaterial({color:0xffd23e,transparent:true,opacity:0}));
   muzzle.position.set(0,.02,-.9); gun.add(muzzle);
   gun.scale.setScalar(.86);
@@ -875,7 +975,7 @@ function onMsg(m){
         p.tx=s.x;p.ty=s.y;p.tz=s.z;p.tyaw=s.yaw;
         if(s.alive&&!wasAlive){ // renasceu: aparece direto na base, sem atravessar o mapa
           p.x=s.x;p.y=s.y;p.z=s.z;p.dying=false;
-          if(p.mesh){p.mesh.rotation.x=0;p.mesh.position.set(s.x,s.y,s.z);p.mesh.visible=true;}
+          if(p.mesh){p.mesh.rotation.x=0;p.mesh.position.set(s.x,s.y,s.z);p.mesh.visible=true;animatePlayerMesh(p.mesh,0,0,false);}
         }else if(!s.alive&&wasAlive){ startDeathAnim(p); }
         else if(!s.alive&&p.mesh&&!p.dying){ p.mesh.visible=false; }
       }
@@ -1037,8 +1137,12 @@ function step(dt){
     }
     if(!p.alive){p.mesh.visible=false;continue;}
     if(Math.hypot(p.tx-p.x,p.tz-p.z)>14){p.x=p.tx;p.y=p.ty||0;p.z=p.tz;} // respawn/teleporte
+    const ox=p.x,oz=p.z;
     p.x+=(p.tx-p.x)*Math.min(1,dt*12); p.y+=((p.ty||0)-p.y)*Math.min(1,dt*12); p.z+=(p.tz-p.z)*Math.min(1,dt*12);
     p.mesh.position.set(p.x,p.y,p.z); p.mesh.rotation.y=p.tyaw+Math.PI;
+    const spd=dt>0?Math.hypot(p.x-ox,p.z-oz)/dt:0; // velocidade real p/ animacao de andar/correr
+    p.animSpeed=(p.animSpeed||0)+(Math.min(spd,10)-(p.animSpeed||0))*Math.min(1,dt*8);
+    animatePlayerMesh(p.mesh,p.animSpeed,dt,p.y>.25);
     if(plate){ // placa com teto na tela: perto encolhe/some, longe legivel sem cobrir o HUD
       const dist=Math.hypot(p.x-me.x,(p.y+2.52)-(me.y+1.62),p.z-me.z);
       const lay=namePlateLayout(dist,camera.fov);
@@ -1071,7 +1175,7 @@ function loop(){
   else if(phase==='creator'){ // previa do personagem girando, no lado esquerdo da tela
     const dist=4.6,aspect=innerWidth/Math.max(1,innerHeight);
     const px=-.55*Math.tan(camera.fov*Math.PI/360)*aspect*dist; // centro em ~22% da largura
-    if(previewMesh){previewMesh.rotation.y+=dt*.9;previewMesh.position.x=px;}
+    if(previewMesh){previewMesh.rotation.y+=dt*.9;previewMesh.position.x=px;animatePlayerMesh(previewMesh,0,dt,false);}
     if(previewStage)previewStage.position.x=px;
     camera.position.set(0,1.62,49+dist); camera.lookAt(0,1.18,49);
     if(gun)gun.visible=false;
