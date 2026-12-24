@@ -28,6 +28,10 @@
 // Login (v2.5): correcao urgente — na v2.4 o cliente quebrava ao carregar
 // (posture usava POSTURES antes da declaracao) e nenhum botao da entrada
 // funcionava. Aviso de atualizacao na entrada virou so chip, sem cobrir login.
+// Sessao lembrada (v2.6): token longo (180 dias) e renovavel — cada abertura
+// com sessao valida empurra o vencimento pra frente, entao quem joga nao
+// precisa entrar de novo. Cliente guarda token+perfil no aparelho (no app,
+// armazenamento nativo do Android) e abre direto no menu ja logado.
 // Vida regenera (v2.0): apos 4s sem tomar dano, recupera ate 200 (servidor manda).
 // Armas (v2.0): rifle/sniper/faca + granada, dano/alcance/cadencia no servidor.
 // Folego (v2.0): correr gasta, recupera parado; velocidade validada aqui.
@@ -54,9 +58,9 @@ const COUNTDOWN_MS = parseInt(process.env.ORVEX_COUNTDOWN_MS || '3000', 10);   /
 // Quem abrir o jogo com versão antiga vê o aviso com botão ATUALIZAR.
 // (Também dá pra trocar sem mexer no código, pelas variáveis de ambiente
 //  ORVEX_LATEST_APP_VERSION / ORVEX_UPDATE_URL / ORVEX_UPDATE_NOTES.)
-const LATEST_APP_VERSION = process.env.ORVEX_LATEST_APP_VERSION || '2.5';
-const UPDATE_URL = process.env.ORVEX_UPDATE_URL || 'https://muse.ai/files/1519010587958974/1189342997152016/os3lingu5weft7g6l4y4zy8g/ORVEX-v2.5.apk'; // <-- link do APK mais novo (preencher a cada entrega)
-const UPDATE_NOTES = process.env.ORVEX_UPDATE_NOTES || 'Correção urgente do login e Entrar com Google funcionando!';
+const LATEST_APP_VERSION = process.env.ORVEX_LATEST_APP_VERSION || '2.6';
+const UPDATE_URL = process.env.ORVEX_UPDATE_URL || 'https://muse.ai/files/1519010587958974/1675458987594638/oja12ibbf8a9dddisjox3612/ORVEX-v2.6.apk'; // <-- link do APK mais novo (preencher a cada entrega)
+const UPDATE_NOTES = process.env.ORVEX_UPDATE_NOTES || 'Agora entra direto na sua conta, sem login toda vez!';
 const MIN_APP_VERSION = process.env.ORVEX_MIN_APP_VERSION || '2.0'; // mapa novo: versao antiga atravessaria as casas, entao o aviso fica forte
 const MAP = 56;
 // Aparencia do personagem: listas fechadas (mesmos tamanhos do cliente), sem texto livre
@@ -100,7 +104,7 @@ function regenHp(hp, lastDamageAt, now, dtMs){ // pura, testavel
 // o disco é efêmero: um redeploy pode apagar o arquivo. ORVEX_ACCOUNTS_FILE permite
 // apontar pra um volume persistente depois, sem mudar o código (troca por banco idem).
 const ACCOUNTS_FILE = process.env.ORVEX_ACCOUNTS_FILE || path.join(__dirname, 'data', 'accounts.json');
-const SESSION_MS = 30 * 24 * 60 * 60 * 1000; // token vale 30 dias
+const SESSION_MS = parseInt(process.env.ORVEX_SESSION_MS || String(180 * 24 * 60 * 60 * 1000), 10); // sessao lembrada: 180 dias, renovada a cada uso
 let db = { accounts: {}, sessions: {} };
 try {
   const raw = fs.readFileSync(ACCOUNTS_FILE, 'utf8');
@@ -110,6 +114,12 @@ try {
     db.sessions = parsed.sessions && typeof parsed.sessions === 'object' ? parsed.sessions : {};
   }
 } catch (e) { if (e.code !== 'ENOENT') console.log('ORVEX contas: arquivo ilegível, começando vazio'); }
+{ // limpa sessoes vencidas ao subir (as validas continuam valendo e renovam no uso)
+  let pruned = false;
+  for (const [th, s] of Object.entries(db.sessions))
+    if (!s || !s.expires || s.expires < Date.now()) { delete db.sessions[th]; pruned = true; }
+  if (pruned) setImmediate(() => saveDb());
+}
 function saveDb() {
   try {
     fs.mkdirSync(path.dirname(ACCOUNTS_FILE), { recursive: true });
@@ -131,16 +141,31 @@ function profileOf(acc) {
       kills: acc.stats.kills | 0, deaths: acc.stats.deaths | 0, xp },
     level, xp, nextLevelXp: 100 * level * level };
 }
+function sessionHash(token) {
+  return crypto.createHash('sha256').update(String(token)).digest('hex');
+}
 function newSession(username) {
   const token = crypto.randomBytes(32).toString('base64url');
-  const th = crypto.createHash('sha256').update(token).digest('hex');
-  db.sessions[th] = { username: username.toLowerCase(), expires: Date.now() + SESSION_MS };
+  db.sessions[sessionHash(token)] = { username: username.toLowerCase(), expires: Date.now() + SESSION_MS };
   saveDb();
   return token;
 }
+function sessionExpires(token) {
+  const s = token && db.sessions[sessionHash(token)];
+  return s ? s.expires : null;
+}
+function renewSession(token) { // sessao lembrada: usar renova o vencimento (deslizante)
+  const s = token && db.sessions[sessionHash(token)];
+  if (!s || s.expires < Date.now()) return null;
+  if (s.expires < Date.now() + SESSION_MS - 60000) { // so grava se empurrar de verdade
+    s.expires = Date.now() + SESSION_MS;
+    saveDb();
+  }
+  return s.expires;
+}
 function accountFromToken(token) {
   if (!token || typeof token !== 'string' || token.length > 200) return null;
-  const th = crypto.createHash('sha256').update(token).digest('hex');
+  const th = sessionHash(token);
   const s = db.sessions[th];
   if (!s) return null;
   if (s.expires < Date.now()) { delete db.sessions[th]; saveDb(); return null; }
@@ -302,7 +327,7 @@ async function handleGoogleHttp(req, res, url) {
       const payload = await verifyGoogleIdToken(form.get('id_token'), pending.nonce);
       const { acc, created } = accountFromGoogle(payload, pending.look);
       const token = newSession(acc.username);
-      pending.result = { token, profile: profileOf(acc), created };
+      pending.result = { token, profile: profileOf(acc), created, sessionExpires: sessionExpires(token) };
       googlePage(res, '✅ Login feito!', 'Volta pro ORVEX que você já entrou. Pode fechar esta página.');
     } catch (e) {
       pending.result = { error: 'O Google não confirmou o login. Tenta de novo ou entra como convidado.' };
@@ -539,7 +564,7 @@ const server = http.createServer((req, res) => {
       minApp: MIN_APP_VERSION, updateUrl: UPDATE_URL, notes: UPDATE_NOTES }));
   } else if (req.url === '/health') {
     res.writeHead(200, {'Content-Type':'application/json', 'Access-Control-Allow-Origin':'*'});
-    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '2.5', latestApp: LATEST_APP_VERSION,
+    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '2.6', latestApp: LATEST_APP_VERSION,
       rooms: rooms.size,
       accounts: Object.keys(db.accounts).length,
       queues: Object.fromEntries(Object.entries(queues).map(([m,q])=>[m,q.length])) }));
@@ -861,7 +886,7 @@ wss.on('connection',(ws,req)=>{
         stats:{matches:0,wins:0,kills:0,deaths:0,xp:0}};
       const token=newSession(username); // newSession salva o banco
       bindAccount(db.accounts[lower]);
-      send({t:'authOk',token,profile:profileOf(player.account),created:true});
+      send({t:'authOk',token,profile:profileOf(player.account),created:true,sessionExpires:sessionExpires(token)});
     }else{ // login
       const acc=db.accounts[lower];
       if(!acc){ noteLoginFail(key); return send({t:'authErr',msg:'Essa conta não existe. Confere o nome, toca em CRIAR CONTA ou entra como convidado.'}); }
@@ -872,7 +897,7 @@ wss.on('connection',(ws,req)=>{
       loginFails.delete(key);
       const token=newSession(acc.username);
       bindAccount(acc);
-      send({t:'authOk',token,profile:profileOf(acc)});
+      send({t:'authOk',token,profile:profileOf(acc),sessionExpires:sessionExpires(token)});
     }
   }
   ws.on('message',raw=>{
@@ -880,11 +905,11 @@ wss.on('connection',(ws,req)=>{
     if(m.t==='register'||m.t==='login'){
       handleAuth(m).catch(()=>send({t:'authErr',msg:'Deu erro no servidor. Tenta de novo.'}));
     }
-    else if(m.t==='auth'){ // retoma sessão pelo token salvo no aparelho
+    else if(m.t==='auth'){ // retoma sessão pelo token salvo no aparelho e renova o vencimento
       const acc=accountFromToken(m.token);
-      if(!acc) return send({t:'authErr',msg:'Sua sessão não vale mais (a conta pode ter sido apagada numa atualização do servidor). Cria uma conta de novo ou entra como convidado.',expired:true});
+      if(!acc) return send({t:'authErr',msg:'Sua sessão expirou. Entra de novo com Google, com sua conta ou como convidado — depois disso o jogo lembra de você e entra direto.',expired:true});
       bindAccount(acc);
-      send({t:'authOk',token:m.token,profile:profileOf(acc),resumed:true});
+      send({t:'authOk',token:m.token,profile:profileOf(acc),resumed:true,sessionExpires:renewSession(m.token)});
     }
     else if(m.t==='logout'){
       if(m.token&&typeof m.token==='string'){
