@@ -117,13 +117,15 @@
   #searchInfo{font-size:4vmin;color:#ffd9b8;font-weight:800;margin-top:2.5vmin;text-align:center;line-height:1.6}
   #searchMode{font-size:3.6vmin;color:#ffb37a;font-weight:900;margin-top:1vmin}
   #countBig{font-size:20vmin;font-weight:900;color:#ffb020;text-shadow:0 0 5vmin rgba(255,140,0,.6);line-height:1}
-  #creator{background:linear-gradient(180deg,rgba(5,8,14,.25),rgba(5,8,14,.88) 62%);justify-content:flex-end;padding-bottom:2.5vmin}
-  #creator h2{font-size:6vmin;font-weight:900;letter-spacing:.05em;text-shadow:0 .4vmin 1vmin #000;margin-bottom:1vmin}
-  .crRow{display:flex;align-items:center;gap:1.6vmin;margin-top:1.4vmin;flex-wrap:wrap;justify-content:center;max-width:96vw}
-  .crLabel{font-size:3vmin;font-weight:900;color:#ffb37a;min-width:19vmin;text-align:right}
-  .chip{background:rgba(20,26,40,.75);border:.35vmin solid #3a4358;color:#fff;font-weight:800;font-size:3vmin;padding:1.4vmin 2.6vmin;border-radius:2vmin}
+  #creator{background:linear-gradient(90deg,rgba(5,8,14,.04) 0%,rgba(5,8,14,.10) 34%,rgba(5,8,14,.78) 52%,rgba(5,8,14,.94) 100%);justify-content:center;align-items:flex-end;padding:2vmin 3vw 2.5vmin 0}
+  #creator h2{font-size:6vmin;font-weight:900;letter-spacing:.05em;text-shadow:0 .4vmin 1vmin #000;margin-bottom:1vmin;width:63vw;text-align:center}
+  #crRows{width:63vw}
+  #creator .menuBtns{width:63vw;justify-content:center}
+  .crRow{display:flex;align-items:center;gap:1.4vmin;margin-top:1.3vmin;flex-wrap:wrap;justify-content:flex-start;max-width:63vw}
+  .crLabel{font-size:2.9vmin;font-weight:900;color:#ffb37a;min-width:17vmin;text-align:right}
+  .chip{background:rgba(20,26,40,.82);border:.35vmin solid #3a4358;color:#fff;font-weight:800;font-size:2.9vmin;padding:1.3vmin 2.2vmin;border-radius:2vmin}
   .chip.sel{border-color:#ff6a00;background:rgba(255,106,0,.3)}
-  .swatch{width:7vmin;height:7vmin;border-radius:50%;border:.45vmin solid rgba(255,255,255,.35)}
+  .swatch{width:6.4vmin;height:6.4vmin;border-radius:50%;border:.45vmin solid rgba(255,255,255,.35)}
   .swatch.sel{border-color:#ffd23e;box-shadow:0 0 2vmin rgba(255,210,62,.8)}
   /* ---------- AVISO DE ATUALIZAÇÃO ---------- */
   #updateNotice{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(5,8,14,.72)}
@@ -136,6 +138,17 @@
   #updateBtns{margin-top:4vmin;display:flex;gap:3vmin;justify-content:center;align-items:center}
   #btnUpdateNow{font-size:5vmin;padding:2.6vmin 10vmin;animation:pulse 1.4s ease-in-out infinite}
   #updateChip{position:fixed;top:2.5vmin;right:3.5vmin;z-index:25;background:rgba(255,106,0,.92);border:.4vmin solid #ffd23e;color:#fff;font-weight:900;font-size:3.2vmin;padding:1.8vmin 3.5vmin;border-radius:2vmin;box-shadow:0 0 3vmin rgba(255,106,0,.6)}
+  /* ---------- TELA DE ENTRADA ---------- */
+  #entry{background:radial-gradient(ellipse at 50% 32%,#2a1408 0%,#14100e 48%,#0b0e14 100%)}
+  #entry .glow{position:absolute;width:74vmin;height:74vmin;border-radius:50%;background:radial-gradient(circle,rgba(255,90,0,.30),transparent 65%);top:4%;left:50%;transform:translateX(-50%)}
+  #entry .logo{font-size:16vmin}
+  .entryBtns{margin-top:3.6vmin;display:flex;flex-direction:column;align-items:center;gap:1.9vmin;z-index:2}
+  .entryBtn{min-width:58vmin;text-align:center}
+  #btnGoogle{background:#fff;border:none;color:#1f2430;font-weight:900;font-size:4.1vmin;padding:2.3vmin 6vmin;border-radius:2vmin;box-shadow:0 .8vmin 0 #9aa3b5,0 2vmin 4vmin rgba(0,0,0,.45)}
+  #btnGoogle .g{font-weight:900;background:linear-gradient(90deg,#4285f4,#ea4335,#fbbc05,#34a853);-webkit-background-clip:text;background-clip:text;color:transparent}
+  #entryMsg{font-size:3.2vmin;color:#ffd9b8;font-weight:800;min-height:4.4vmin;max-width:88vw;text-align:center;line-height:1.45;z-index:2}
+  #entryForm{display:flex;flex-direction:column;align-items:center;gap:2vmin;margin-top:3.2vmin;z-index:2}
+  #entryVersion{position:absolute;bottom:2.5vmin;right:3.5vmin;font-size:2.6vmin;color:#8b93a5;z-index:2}
   #rotateHint{background:#0b0e14;z-index:50;text-align:center;padding:6vmin}
   #rotateHint .ph{font-size:16vmin;animation:rot 1.6s ease-in-out infinite;display:inline-block}
   @keyframes rot{0%,100%{transform:rotate(0)}50%{transform:rotate(90deg)}}
@@ -145,7 +158,33 @@
 <body>
 <div id="game"></div>
 
-<div id="menu" class="screen">
+<div id="entry" class="screen">
+  <div class="glow"></div>
+  <div class="logo"><span class="o">O</span>RVEX</div>
+  <div class="tagline">TIME CONTRA TIME</div>
+  <div class="entryBtns" id="entryBtns">
+    <button class="bigBtn entryBtn hidden" id="btnContinue">▶ CONTINUAR</button>
+    <button class="entryBtn" id="btnGoogle"><span class="g">G</span> Entrar com Google</button>
+    <button class="bigBtn entryBtn" id="btnEntryRegister">CRIAR CONTA</button>
+    <div class="menuRow">
+      <button class="smallBtn" id="btnEntryLogin">ENTRAR</button>
+      <button class="smallBtn" id="btnGuest">👤 ENTRAR COMO CONVIDADO</button>
+    </div>
+  </div>
+  <div id="entryForm" class="hidden">
+    <div id="entryFormTitle" style="font-size:4.6vmin;font-weight:900;color:#ffb37a">CRIAR CONTA</div>
+    <input class="txtInput" id="entryUser" maxlength="14" placeholder="Nome de usuário" autocomplete="username">
+    <input class="txtInput" id="entryPass" type="password" maxlength="64" placeholder="Senha (mín. 6)" autocomplete="current-password">
+    <div class="menuRow">
+      <button class="bigBtn" id="btnEntrySubmit" style="font-size:4.2vmin;padding:2.2vmin 6vmin">CRIAR CONTA</button>
+      <button class="smallBtn" id="btnEntryBack">← VOLTAR</button>
+    </div>
+  </div>
+  <div id="entryMsg"></div>
+  <div id="entryVersion">ORVEX v1.6</div>
+</div>
+
+<div id="menu" class="screen hidden">
   <div class="glow"></div>
   <div class="logo"><span class="o">O</span>RVEX</div>
   <div class="tagline">TIME CONTRA TIME</div>
@@ -172,7 +211,7 @@
     <div id="netStatus"></div>
   </div>
   <div id="howto">🌐 Online: Solo, Duo ou Squad &nbsp;•&nbsp; 🕹 Analógico: andar &nbsp;•&nbsp; 👆 Arrastar: mirar<br>🎯 Botão laranja: atirar &nbsp;•&nbsp; 🔭 Segurar MIRA: aproxima a visão &nbsp;•&nbsp; Primeiro time a 20 eliminações vence</div>
-  <div id="version">ORVEX v1.4</div>
+  <div id="version">ORVEX v1.6</div>
 </div>
 
 <button id="updateChip" class="hidden">🔄 Atualização disponível</button>
@@ -218,6 +257,7 @@
     <div style="font-size:3.2vmin;color:#c6cddc;font-weight:700;text-align:center;padding:0 8vmin">Cria uma conta pra salvar personagem, nível e estatísticas.<br>Sem conta dá pra jogar como convidado, mas o progresso não salva.</div>
     <input class="txtInput" id="accUser" maxlength="14" placeholder="Nome de usuário" autocomplete="username">
     <input class="txtInput" id="accPass" type="password" maxlength="64" placeholder="Senha (mín. 6)" autocomplete="current-password">
+    <button id="btnGoogleAccount" style="background:#fff;border:none;color:#1f2430;font-weight:900;font-size:3.8vmin;padding:2vmin 6vmin;border-radius:2vmin"><span style="font-weight:900;background:linear-gradient(90deg,#4285f4,#ea4335,#fbbc05,#34a853);-webkit-background-clip:text;background-clip:text;color:transparent">G</span> Entrar com Google</button>
     <div class="menuRow">
       <button class="bigBtn" id="btnRegister" style="font-size:4.2vmin;padding:2.2vmin 6vmin">CRIAR CONTA</button>
       <button class="smallBtn" id="btnLogin">ENTRAR</button>
@@ -228,7 +268,7 @@
     <div id="accLevel" style="font-size:3.8vmin;font-weight:800;color:#ffd9b8"></div>
     <div style="width:52vmin;height:3.2vmin;background:rgba(0,0,0,.55);border:.35vmin solid rgba(255,255,255,.35);border-radius:1.2vmin;overflow:hidden"><div id="accXpBar" style="height:100%;width:0%;background:linear-gradient(90deg,#ff6a00,#ffd23e)"></div></div>
     <div id="accStats" style="font-size:3.6vmin;font-weight:800;color:#c6cddc;text-align:center;line-height:1.7"></div>
-    <button class="smallBtn" id="btnLogout">SAIR DA CONTA</button>
+    <div class="menuRow"><button class="smallBtn" id="btnLogout">SAIR DA CONTA</button><button class="smallBtn" id="btnSwitchAccount">TROCAR DE CONTA</button></div>
   </div>
   <div id="accMsg" style="font-size:3.3vmin;color:#ffd9b8;font-weight:800;min-height:4.5vmin;margin-top:2.5vmin;text-align:center;padding:0 6vmin"></div>
   <div class="menuBtns" style="margin-top:1vmin"><button class="smallBtn" id="btnAccountBack">← VOLTAR</button></div>
@@ -435,7 +475,7 @@ const SERVER=qs.get('server')||SERVER_URL;
    nova. Se a instalada for menor, mostra o aviso com botão ATUALIZAR.
    APP_VERSION é a versão DESTE aplicativo: trocar a cada nova versão. */
 /*__UPDATE_LOGIC_START__*/
-const APP_VERSION='1.4';
+const APP_VERSION='1.6';
 function cmpVersion(a,b){ // -1 se a<b, 0 se igual, 1 se a>b (ex.: '1.4' x '1.10')
   const pa=String(a).split('.'),pb=String(b).split('.');
   for(let i=0;i<Math.max(pa.length,pb.length);i++){
@@ -491,8 +531,48 @@ function checkForUpdate(){
 }
 /*__UPDATE_LOGIC_END__*/
 
+/* ================= PLACA DE NOME =================
+   Tamanho com teto NA TELA: de perto a placa encolhe (e some colado na
+   camera), de longe cresce so ate um limite legivel. Nunca vira outdoor
+   cobrindo o placar/HUD como acontecia com escala fixa no mundo. */
+/*__NAMEPLATE_LOGIC_START__*/
+function namePlateLayout(dist,fov){
+  const d=Math.max(0,dist||0);
+  const fovScale=Math.tan(((fov||72)*Math.PI/180)/2)/Math.tan(72*Math.PI/360); // mira (ADS) nao infla a placa
+  const h=clamp(d*.052*fovScale,.15,.58); // altura no mundo, com teto
+  const opacity=clamp((d-1.35)/1.15,0,1); // some de muito perto
+  return {w:h*4,h,opacity,visible:opacity>.03};
+}
+function shouldShowNamePlate(myTeam,playerTeam,alive,lay){
+  // so aliado tem placa de nome; inimigo nao mostra nome nenhum na partida
+  return !!(lay&&lay.visible&&alive&&myTeam&&playerTeam===myTeam);
+}
+/*__NAMEPLATE_LOGIC_END__*/
+
+/* ================= TELA DE ENTRADA =================
+   Primeira tela ao abrir: criar conta, entrar, Google (em breve) ou
+   convidado. So depois de entrar aparece o menu com o botao JOGAR.
+   Quem tem sessao salva entra direto no menu (botao Continuar como <nome>
+   fica de reserva se a conexao falhar). */
+/*__ENTRY_LOGIC_START__*/
+const GOOGLE_SOON_MSG='O login com Google chega em breve. Por enquanto, cria uma conta com nome e senha ou entra como convidado.';
+function entryDecision(st){ // funcao pura, testavel
+  st=st||{};
+  if(st.account)return {screen:'menu',action:'enter',continueLabel:''};
+  if(st.hasToken&&st.savedName)return {screen:'entry',action:'resume',continueLabel:'▶ CONTINUAR COMO '+st.savedName};
+  if(st.hasToken)return {screen:'entry',action:'resume',continueLabel:'▶ CONTINUAR NA MINHA CONTA'};
+  return {screen:'entry',action:'choose',continueLabel:''};
+}
+function socialLogin(provider){ // ponto unico pra plugar OAuth de verdade depois
+  if(provider==='google')return {ok:false,soon:true,msg:GOOGLE_SOON_MSG};
+  return {ok:false,soon:true,msg:'Esse login chega em breve.'};
+}
+/*__ENTRY_LOGIC_END__*/
+let entered=false,entryAuthMode='register',savedAccountName=null;
+try{ savedAccountName=localStorage.getItem('orvexAccountName')||null; }catch(e){}
+
 /* ================= ESTADO ================= */
-let ws=null,myId=null,roomCode=null,isHost=false,phase='menu',selMode='squad',roomMode='squad',matchmaking=false,searchStart=0,searchTimer=null,countTimer=null; // menu|searching|lobby|found|playing|ended|paused
+let ws=null,myId=null,roomCode=null,isHost=false,phase='entry',selMode='squad',roomMode='squad',matchmaking=false,searchStart=0,searchTimer=null,countTimer=null; // menu|searching|lobby|found|playing|ended|paused
 const players=new Map(); // id -> {id,name,team,x,y,z,yaw,pitch,hp,alive,mesh,tx,ty,tz,tyaw}
 let scores={blue:0,red:0},timeLeft=180,goal=20;
 const me={x:0,y:0,z:MAP-8,vy:0,yaw:Math.PI,pitch:0,hp:100,alive:true,ammo:30,reloading:false,lastShot:0};
@@ -513,7 +593,8 @@ function applyProfile(profile){
   account=profile;
   if(profile.look){ myLook={...myLook,...profile.look}; saveLook(); }
   $('nameInput').value=profile.username; $('nameInput').disabled=true;
-  try{localStorage.setItem('orvexName',profile.username);}catch(e){}
+  savedAccountName=profile.username;
+  try{localStorage.setItem('orvexName',profile.username);localStorage.setItem('orvexAccountName',profile.username);}catch(e){}
   renderAccount();
 }
 function clearAccount(){
@@ -547,7 +628,7 @@ function ensureAuth(cb){ // se tem token, retoma a sessão neste socket antes de
   setTimeout(()=>{ const w=authWaiters; authWaiters=[]; w.forEach(f=>f()); },4000); // não trava o jogo
 }
 function flushAuthWaiters(){ const w=authWaiters; authWaiters=[]; w.forEach(f=>f()); }
-let gun,muzzle,lastSnapSend=0,respawnAt=0,previewMesh=null;
+let gun,muzzle,lastSnapSend=0,respawnAt=0,previewMesh=null,previewStage=null;
 
 function makePlayerMesh(team,name,look){
   // Soldado tatico estilo SWAT com formas 3D leves (sem modelo pesado):
@@ -637,27 +718,48 @@ function makePlayerMesh(team,name,look){
   g.add(rifle);
   // nome acima da cabeca
   const cv=document.createElement('canvas'); cv.width=256; cv.height=64;
-  const cx=cv.getContext('2d'); cx.font='bold 34px Arial'; cx.textAlign='center';
-  cx.fillStyle='rgba(0,0,0,.45)'; cx.fillRect(28,8,200,48);
-  cx.fillStyle=team==='blue'?'#7ec3ff':'#ff9a8a'; cx.fillText(name.slice(0,12),128,44);
+  const cx=cv.getContext('2d'); cx.textAlign='center'; cx.textBaseline='middle';
+  const label=String(name||'').slice(0,14);
+  let fontPx=34; cx.font='bold '+fontPx+'px Arial';
+  while(fontPx>16&&cx.measureText(label).width>196){fontPx-=2;cx.font='bold '+fontPx+'px Arial';}
+  cx.fillStyle='rgba(0,0,0,.45)'; cx.fillRect(28,10,200,44);
+  cx.fillStyle=team==='blue'?'#7ec3ff':'#ff9a8a'; cx.fillText(label,128,33);
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthTest:false}));
-  sp.scale.set(2.4,.6,1); sp.position.y=2.62; g.add(sp);
+  const plate=namePlateLayout(9,72);
+  sp.scale.set(plate.w,plate.h,1); sp.position.y=2.52; sp.renderOrder=5; g.add(sp);
+  g.userData.nameSprite=sp;
   scene.add(g); return g;
 }
 
 function makeGun(){
   gun=new THREE.Group();
-  const body=new THREE.Mesh(new THREE.BoxGeometry(.09,.14,.62),new THREE.MeshLambertMaterial({color:0x23262e}));
-  gun.add(body);
-  const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.34,8),new THREE.MeshLambertMaterial({color:0x11131a}));
-  barrel.rotation.x=Math.PI/2; barrel.position.set(0,.03,-.45); gun.add(barrel);
-  const grip=new THREE.Mesh(new THREE.BoxGeometry(.08,.2,.1),new THREE.MeshLambertMaterial({color:0x8a4a1f}));
-  grip.position.set(0,-.14,.14); grip.rotation.x=.35; gun.add(grip);
-  const sight=new THREE.Mesh(new THREE.BoxGeometry(.03,.09,.03),new THREE.MeshLambertMaterial({color:0xff6a00}));
-  sight.position.set(0,.12,-.28); gun.add(sight);
-  muzzle=new THREE.Mesh(new THREE.SphereGeometry(.09,8,8),new THREE.MeshBasicMaterial({color:0xffd23e,transparent:true,opacity:0}));
-  muzzle.position.set(0,.03,-.66); gun.add(muzzle);
-  gun.position.set(.24,-.24,-.5);
+  const dark=new THREE.MeshLambertMaterial({color:0x23262e});
+  const darker=new THREE.MeshLambertMaterial({color:0x11131a});
+  const gripMat=new THREE.MeshLambertMaterial({color:0x5a3a22});
+  const orange=new THREE.MeshLambertMaterial({color:0xff6a00});
+  function gpart(geo,mat,x,y,z,rx){
+    const m=new THREE.Mesh(geo,mat); m.position.set(x,y,z); if(rx)m.rotation.x=rx; gun.add(m); return m;
+  }
+  const B=(w,h2,d)=>new THREE.BoxGeometry(w,h2,d);
+  gpart(B(.085,.13,.5),dark,0,0,.02);                       // corpo/receptor
+  gpart(B(.075,.1,.34),darker,0,.005,-.4);                  // guarda-mao (handguard)
+  [-.52,-.44,-.36,-.28].forEach(z=>gpart(B(.09,.035,.035),dark,0,.065,z)); // trilho superior
+  const barrel=gpart(new THREE.CylinderGeometry(.021,.021,.3,8),darker,0,.02,-.68);
+  barrel.rotation.x=Math.PI/2;                              // cano
+  gpart(B(.055,.07,.09),dark,0,.02,-.83);                   // freio de boca
+  gpart(B(.018,.075,.018),orange,0,.105,-.78);              // massa de mira (ponta laranja, fina)
+  gpart(B(.07,.09,.16),darker,0,.115,-.08);                 // mira reflex (caixa)
+  gpart(B(.05,.055,.012),new THREE.MeshBasicMaterial({color:0x7ec3ff}),0,.12,-.165); // lente da mira
+  gpart(B(.07,.24,.11),dark,0,-.17,-.12,.32);               // carregador inclinado
+  gpart(B(.065,.16,.1),dark,0,-.27,-.04,.55);               // ponta do carregador (curva)
+  gpart(B(.075,.2,.09),gripMat,0,-.15,.17,.38);             // empunhadura
+  gpart(B(.06,.14,.07),gripMat,0,-.13,-.42,.2);             // apoio frontal
+  gpart(B(.075,.11,.26),dark,0,-.015,.38);                  // coronha
+  gpart(B(.08,.16,.04),darker,0,-.03,.52);                  // soleira
+  muzzle=new THREE.Mesh(new THREE.SphereGeometry(.075,8,8),new THREE.MeshBasicMaterial({color:0xffd23e,transparent:true,opacity:0}));
+  muzzle.position.set(0,.02,-.9); gun.add(muzzle);
+  gun.scale.setScalar(.86);
+  gun.position.set(.26,-.27,-.55);
   camera.add(gun); scene.add(camera);
 }
 const tracers=[];
@@ -700,6 +802,7 @@ function connect(cb,silent){
 function netError(silent){ if(silent)return;
   $('netStatus').textContent='⚠ Não conectou no servidor. Confere a internet e tenta de novo.';
   if(phase==='account')$('accMsg').textContent='⚠ Não conectou no servidor. Confere a internet e tenta de novo.';
+  if(phase==='entry')$('entryMsg').textContent='⚠ Não conectou no servidor. Confere a internet e tenta de novo, ou entra como convidado.';
   if(phase==='searching'){ $('searchInfo').textContent='⚠ Não conectou no servidor. Confere a internet e tenta de novo.';
     setTimeout(()=>{if(phase==='searching')showMenu();},2200); } }
 function send(o){ if(ws&&ws.readyState===1)ws.send(JSON.stringify(o)); }
@@ -725,16 +828,18 @@ function onMsg(m){
     socketAuthed=true;
     if(m.token){ authToken=m.token; try{localStorage.setItem('orvexToken',m.token);}catch(e){} }
     if(m.profile)applyProfile(m.profile);
-    $('accPass').value='';
-    if(phase==='account')$('accMsg').textContent=m.created?'✅ Conta criada! Seu progresso agora salva.':'✅ Entrou! Progresso carregado.';
+    $('accPass').value=''; $('entryPass').value='';
+    if(phase==='entry'||phase==='account'){ showMenu();
+      $('netStatus').textContent=m.created?'✅ Conta criada! Seu progresso agora salva.':'✅ Entrou! Progresso carregado.'; }
     flushAuthWaiters();
   }
   else if(m.t==='authErr'){
-    if(m.expired)clearAccount();
+    if(m.expired){clearAccount();renderEntry();}
     if(phase==='account')$('accMsg').textContent='⚠ '+m.msg;
+    if(phase==='entry')$('entryMsg').textContent='⚠ '+m.msg;
     flushAuthWaiters();
   }
-  else if(m.t==='loggedOut'){ clearAccount(); if(phase==='account')$('accMsg').textContent='Você saiu da conta. Dá pra jogar como convidado.'; }
+  else if(m.t==='loggedOut'){ /* sair ja voltou pra tela de entrada no clique */ }
   else if(m.t==='profile'){
     if(m.profile)applyProfile(m.profile);
     if(m.lastMatch)$('endStats').textContent='⭐ +'+m.lastMatch.xp+' XP · '+m.lastMatch.kills+' eliminações · Nível '+(m.profile?m.profile.level:'');
@@ -803,9 +908,22 @@ function onMsg(m){
 }
 
 /* ================= TELAS ================= */
-function hideAll(){ ['menu','pass','lobby','searching','creator','account','pause','end','hud','controls'].forEach(id=>$(id).classList.add('hidden')); }
-function showMenu(){ phase='menu'; clearInterval(searchTimer); clearInterval(countTimer); hideAll(); $('menu').classList.remove('hidden'); firing=false; aiming=false; adsT=0; if(camera){camera.fov=HIP_FOV;camera.updateProjectionMatrix();}
-  if(updateDec&&updateDec.show)$('updateChip').classList.remove('hidden'); // lembrete no menu
+function hideAll(){ ['entry','menu','pass','lobby','searching','creator','account','pause','end','hud','controls'].forEach(id=>$(id).classList.add('hidden')); }
+function renderEntry(){
+  const d=entryDecision({account:account,hasToken:!!authToken,savedName:savedAccountName});
+  const btn=$('btnContinue');
+  btn.textContent=d.continueLabel||'▶ CONTINUAR';
+  btn.classList.toggle('hidden',!d.continueLabel);
+  if(savedAccountName&&!$('entryUser').value)$('entryUser').value=savedAccountName;
+  $('entryVersion').textContent='ORVEX v'+APP_VERSION;
+}
+function showEntry(msg){ phase='entry'; entered=false; clearInterval(searchTimer); clearInterval(countTimer);
+  hideAll(); $('entry').classList.remove('hidden');
+  $('entryBtns').classList.remove('hidden'); $('entryForm').classList.add('hidden');
+  $('entryMsg').textContent=msg||''; renderEntry(); firing=false; aiming=false; }
+function showMenu(){ phase='menu'; entered=true; clearInterval(searchTimer); clearInterval(countTimer); hideAll(); $('menu').classList.remove('hidden'); firing=false; aiming=false; adsT=0; if(camera){camera.fov=HIP_FOV;camera.updateProjectionMatrix();}
+  if(updateDec&&updateDec.show&&!updateDismissed)showUpdateNotice(updateDec);
+  else if(updateDec&&updateDec.show)$('updateChip').classList.remove('hidden'); // lembrete no menu
   checkForUpdate(); } // se a 1ª consulta falhou (sem internet), tenta de novo aqui
 const MODE_LABEL={solo:'👤 SOLO · 1 contra 1',duo:'👥 DUO · 2 contra 2',squad:'🪖 SQUAD · 4 contra 4'};
 function showSearching(){ phase='searching'; hideAll(); $('searching').classList.remove('hidden');
@@ -901,7 +1019,7 @@ function step(dt){
   const fov=HIP_FOV+(ADS_FOV-HIP_FOV)*adsT;
   if(Math.abs(camera.fov-fov)>.05){camera.fov=fov;camera.updateProjectionMatrix();}
   $('cross').classList.toggle('ads',adsT>.5);
-  gun.position.set(.24*(1-adsT),-.24+.075*adsT,-.5+.05*adsT+(firing?Math.random()*.03:0));
+  gun.position.set(.26*(1-adsT),-.27+.155*adsT,-.55+.08*adsT+(firing?Math.random()*.03:0));
   if(firing)shoot();
   // manda posição ~15x/s
   const now=performance.now();
@@ -909,7 +1027,8 @@ function step(dt){
   // interpola outros jogadores
   for(const p of players.values()){
     if(p.id===myId||!p.mesh)continue;
-    if(p.dying){ // corpo cai de costas e some; nao fica de pe no mapa
+    const plate=p.mesh.userData.nameSprite;
+    if(p.dying){ if(plate)plate.visible=false; // corpo cai de costas e some; nao fica de pe no mapa
       const k=Math.min(1,(performance.now()-p.deathAt)/450);
       p.mesh.rotation.x=-Math.PI/2*k;
       p.mesh.position.set(p.x,p.y+.15*k,p.z);
@@ -920,6 +1039,13 @@ function step(dt){
     if(Math.hypot(p.tx-p.x,p.tz-p.z)>14){p.x=p.tx;p.y=p.ty||0;p.z=p.tz;} // respawn/teleporte
     p.x+=(p.tx-p.x)*Math.min(1,dt*12); p.y+=((p.ty||0)-p.y)*Math.min(1,dt*12); p.z+=(p.tz-p.z)*Math.min(1,dt*12);
     p.mesh.position.set(p.x,p.y,p.z); p.mesh.rotation.y=p.tyaw+Math.PI;
+    if(plate){ // placa com teto na tela: perto encolhe/some, longe legivel sem cobrir o HUD
+      const dist=Math.hypot(p.x-me.x,(p.y+2.52)-(me.y+1.62),p.z-me.z);
+      const lay=namePlateLayout(dist,camera.fov);
+      plate.scale.set(lay.w,lay.h,1);
+      plate.material.opacity=lay.opacity;
+      plate.visible=shouldShowNamePlate(pTeam(myId),p.team,p.alive,lay); // inimigo sem nome
+    }
   }
   drawMinimap();
 }
@@ -942,12 +1068,15 @@ function loop(){
   requestAnimationFrame(loop);
   const dt=Math.min(clock.getDelta(),.05);
   if(phase==='playing')step(dt);
-  else if(phase==='creator'){ // previa do personagem girando
-    if(previewMesh)previewMesh.rotation.y+=dt*.9;
-    camera.position.set(0,1.75,23.5); camera.lookAt(0,1.25,18);
+  else if(phase==='creator'){ // previa do personagem girando, no lado esquerdo da tela
+    const dist=4.6,aspect=innerWidth/Math.max(1,innerHeight);
+    const px=-.55*Math.tan(camera.fov*Math.PI/360)*aspect*dist; // centro em ~22% da largura
+    if(previewMesh){previewMesh.rotation.y+=dt*.9;previewMesh.position.x=px;}
+    if(previewStage)previewStage.position.x=px;
+    camera.position.set(0,1.62,49+dist); camera.lookAt(0,1.18,49);
     if(gun)gun.visible=false;
   }
-  else if(phase==='menu'||phase==='lobby'||phase==='searching'||phase==='found'||phase==='account'){ // câmera passeando no menu
+  else if(phase==='entry'||phase==='menu'||phase==='lobby'||phase==='searching'||phase==='found'||phase==='account'){ // câmera passeando no menu
     const t=performance.now()*.00006;
     camera.position.set(Math.sin(t)*34,15,Math.cos(t)*34);
     camera.lookAt(0,2,0);
@@ -1051,13 +1180,40 @@ function bindControls(){
 }
 
 /* ================= CRIADOR DE PERSONAGEM ================= */
-function refreshPreview(){
+function clearPreview(){
   if(previewMesh){scene.remove(previewMesh);previewMesh=null;}
+  if(previewStage){scene.remove(previewStage);previewStage=null;}
+}
+function refreshPreview(){
+  const rot=previewMesh?previewMesh.rotation.y:Math.PI; // comeca de frente pra camera
+  clearPreview();
+  // palco da previa: fundo claro com moldura laranja, plataforma e luz propria,
+  // pro personagem escuro (SWAT) nao sumir no cenario
+  previewStage=new THREE.Group();
+  const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(3.7,3.5),
+    new THREE.MeshBasicMaterial({color:0x2a3a52}));
+  backdrop.position.set(0,1.72,-1.35); previewStage.add(backdrop);
+  const frameMat=new THREE.MeshBasicMaterial({color:0xff6a00});
+  [[0,3.5,3.82,.09],[0,-.02,3.82,.09]].forEach(f=>{
+    const bar=new THREE.Mesh(new THREE.BoxGeometry(f[2],f[3],.05),frameMat);
+    bar.position.set(f[0],f[1],-1.32); previewStage.add(bar);});
+  [-1.9,1.9].forEach(x=>{
+    const bar=new THREE.Mesh(new THREE.BoxGeometry(.09,3.6,.05),frameMat);
+    bar.position.set(x,1.72,-1.32); previewStage.add(bar);});
+  const platform=new THREE.Mesh(new THREE.CylinderGeometry(1.18,1.3,.1,24),
+    new THREE.MeshLambertMaterial({color:0x35435c}));
+  platform.position.y=.05; previewStage.add(platform);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.18,.035,8,36),frameMat);
+  ring.rotation.x=Math.PI/2; ring.position.y=.11; previewStage.add(ring);
+  const key=new THREE.PointLight(0xfff1dd,1.5,14); key.position.set(1.6,3.2,3.2); previewStage.add(key);
+  const fill=new THREE.PointLight(0xbfd9ff,.8,12); fill.position.set(-2.2,2.2,2.6); previewStage.add(fill);
+  previewStage.position.set(-3.4,0,49);
+  scene.add(previewStage);
   previewMesh=makePlayerMesh('blue','',myLook);
-  previewMesh.position.set(0,0,18);
-  // esconde o nome na previa (sprite e o ultimo filho)
-  const sp=previewMesh.children[previewMesh.children.length-1];
-  if(sp&&sp.isSprite)sp.visible=false;
+  previewMesh.position.set(-3.4,.1,49);
+  previewMesh.rotation.y=rot;
+  const sp=previewMesh.userData.nameSprite;
+  if(sp)sp.visible=false; // sem placa de nome na previa
 }
 function buildCreator(){
   const rows=$('crRows'); rows.innerHTML='';
@@ -1091,14 +1247,46 @@ function init(){
   buildScene(); makeGun(); bindControls(); checkRotate(); loop();
   try{ const saved=localStorage.getItem('orvexName'); if(saved)$('nameInput').value=saved; }catch(e){}
   $('version').textContent='ORVEX v'+APP_VERSION;
+  $('entryVersion').textContent='ORVEX v'+APP_VERSION;
   $('btnUpdateLater').onclick=()=>{ audio(); hideUpdateNotice(); };
   $('updateChip').onclick=()=>{ audio(); showUpdateNotice(updateDec); };
   $('btnUpdateNow').onclick=()=>{ audio(); if(!updateDec||!updateDec.url)return;
     const w=window.open(updateDec.url,'_blank'); // no app, o Android abre no navegador
     if(!w)location.href=updateDec.url; };
-  checkForUpdate(); // ao abrir: tem versão nova?
+  checkForUpdate(); // ao abrir: tem versão nova? (aviso aparece ao chegar no menu)
   renderAccount();
-  if(authToken)connect(()=>ensureAuth(()=>{}),true); // retoma a conta salva no aparelho
+  showEntry(); // primeira tela: entrada (conta / Google em breve / convidado)
+  if(authToken){ // sessao salva: entra direto no menu, sem digitar de novo
+    $('entryMsg').textContent='Entrando na sua conta…';
+    connect(()=>ensureAuth(()=>{ if(phase==='entry'&&account)showMenu();
+      else if(phase==='entry')renderEntry(); }),true);
+    setTimeout(()=>{ if(phase==='entry'&&!account){ renderEntry();
+      if(authToken)$('entryMsg').textContent='Sem conexão pra retomar a conta. Toca em Continuar pra tentar de novo ou entra como convidado.'; } },9000);
+  }
+  function openEntryForm(mode){ entryAuthMode=mode; audio();
+    $('entryBtns').classList.add('hidden'); $('entryForm').classList.remove('hidden');
+    $('entryFormTitle').textContent=mode==='register'?'CRIAR CONTA':'ENTRAR NA CONTA';
+    $('btnEntrySubmit').textContent=mode==='register'?'CRIAR CONTA':'ENTRAR';
+    $('entryMsg').textContent=mode==='register'?'Salva personagem, nível e estatísticas.':'';
+    if(savedAccountName&&!$('entryUser').value)$('entryUser').value=savedAccountName; }
+  $('btnEntryRegister').onclick=()=>openEntryForm('register');
+  $('btnEntryLogin').onclick=()=>openEntryForm('login');
+  $('btnEntryBack').onclick=()=>{ $('entryForm').classList.add('hidden'); $('entryBtns').classList.remove('hidden'); $('entryMsg').textContent=''; };
+  $('btnEntrySubmit').onclick=()=>{ audio();
+    const username=($('entryUser').value||'').trim(), password=$('entryPass').value||'';
+    if(username.length<3){$('entryMsg').textContent='⚠ Nome de usuário: pelo menos 3 letras.';return;}
+    if(password.length<6){$('entryMsg').textContent='⚠ Senha: pelo menos 6 caracteres.';return;}
+    $('entryMsg').textContent='Conectando…';
+    connect(()=>send({t:entryAuthMode,username,password,look:myLook})); }; // personagem montado vai junto
+  $('btnGuest').onclick=()=>{ audio(); showMenu();
+    $('netStatus').textContent='👤 Você entrou como convidado — progresso não salva. Dá pra criar conta depois no botão CONTA.'; };
+  $('btnContinue').onclick=()=>{ audio(); if(!authToken)return;
+    $('entryMsg').textContent='Entrando na sua conta…';
+    connect(()=>ensureAuth(()=>{ if(account)showMenu(); else renderEntry(); })); };
+  function googleSoon(target){ audio(); const r=socialLogin('google');
+    if(target==='account')$('accMsg').textContent=r.msg; else $('entryMsg').textContent=r.msg; }
+  $('btnGoogle').onclick=()=>googleSoon('entry');
+  $('btnGoogleAccount').onclick=()=>googleSoon('account');
   $('btnPlay').onclick=()=>{ audio(); try{localStorage.setItem('orvexName',playerName());}catch(e){}
     matchmaking=true; showSearching();
     connect(()=>ensureAuth(()=>{ if(phase==='searching')send({t:'queue',name:playerName(),mode:selMode,look:myLook}); })); };
@@ -1123,13 +1311,15 @@ function init(){
   }
   $('btnRegister').onclick=()=>{audio();submitAuth('register');};
   $('btnLogin').onclick=()=>{audio();submitAuth('login');};
-  $('btnLogout').onclick=()=>{ const tok=authToken; clearAccount();
-    $('accMsg').textContent='Você saiu da conta. Dá pra jogar como convidado.';
-    if(tok)connect(()=>send({t:'logout',token:tok}),true); };
+  function doLogout(){ const tok=authToken; clearAccount();
+    if(tok)connect(()=>send({t:'logout',token:tok}),true);
+    showEntry('Você saiu da conta. Entra de novo ou joga como convidado.'); }
+  $('btnLogout').onclick=doLogout;
+  $('btnSwitchAccount').onclick=doLogout;
   document.querySelectorAll('.modeCard').forEach(c=>{ c.onclick=()=>{ selMode=c.dataset.mode;
     document.querySelectorAll('.modeCard').forEach(x=>x.classList.toggle('sel',x===c)); sfx.hit(); }; });
   $('btnCreator').onclick=()=>{audio();showCreator();};
-  $('btnCreatorBack').onclick=()=>{saveLook();if(previewMesh){scene.remove(previewMesh);previewMesh=null;}showMenu();
+  $('btnCreatorBack').onclick=()=>{saveLook();clearPreview();showMenu();
     if(authToken)connect(()=>ensureAuth(()=>send({t:'saveProgress',look:myLook})),true);}; // personagem salva na conta
   $('btnPass').onclick=()=>{hideAll();$('pass').classList.remove('hidden');};
   $('btnPassBack').onclick=showMenu;
