@@ -216,7 +216,7 @@
     </div>
   </div>
   <div id="entryMsg"></div>
-  <div id="entryVersion">ORVEX v2.0</div>
+  <div id="entryVersion">ORVEX v2.1</div>
 </div>
 
 <div id="menu" class="screen hidden">
@@ -257,7 +257,7 @@
   </div>
   <div id="accountStatus" class="hidden"></div>
   <div id="netStatus"></div>
-  <div id="version">ORVEX v2.0</div>
+  <div id="version">ORVEX v2.1</div>
 </div>
 
 <button id="updateChip" class="hidden">🔄 Atualização disponível</button>
@@ -673,7 +673,7 @@ const SERVER=qs.get('server')||SERVER_URL;
    nova. Se a instalada for menor, mostra o aviso com botão ATUALIZAR.
    APP_VERSION é a versão DESTE aplicativo: trocar a cada nova versão. */
 /*__UPDATE_LOGIC_START__*/
-const APP_VERSION='2.0';
+const APP_VERSION='2.1';
 function cmpVersion(a,b){ // -1 se a<b, 0 se igual, 1 se a>b (ex.: '1.4' x '1.10')
   const pa=String(a).split('.'),pb=String(b).split('.');
   for(let i=0;i<Math.max(pa.length,pb.length);i++){
@@ -692,9 +692,13 @@ function updateDecision(installed,info){ // decide se mostra o aviso (função p
     url:(typeof info.updateUrl==='string'&&/^https?:\/\//.test(info.updateUrl))?info.updateUrl:'',
     notes:typeof info.notes==='string'?info.notes.slice(0,240):''};
 }
-let updateInfo=null,updateDec=null,updateChecked=false,updateDismissed=false;
+let updateInfo=null,updateDec=null,updateDismissedFor=null,updateNoticeOpen=false;
+let updateChecking=false,updateLastCheckAt=0,updateTimer=null;
+const UPDATE_CHECK_MS=60000; // reconsulta periodica: versao nova aparece mesmo com o jogo ja aberto
+function updateDismissed(){ return !!(updateDec&&updateDec.show&&updateDismissedFor===updateDec.latest); }
 function showUpdateNotice(d){
   if(!d||!d.show)return;
+  updateNoticeOpen=true;
   $('updateCard').classList.toggle('strong',!!d.strong);
   $('updateTitle').textContent=d.strong?'⚠️ Atualização importante!':'🔄 Atualização nova disponível!';
   $('updateText').textContent='Você está na v'+APP_VERSION+' e já saiu a v'+d.latest+'.';
@@ -708,24 +712,52 @@ function showUpdateNotice(d){
   $('updateChip').classList.add('hidden');
   $('updateNotice').classList.remove('hidden');
 }
-function hideUpdateNotice(){ // "Depois": fecha, joga mesmo assim, chip fica no menu
-  $('updateNotice').classList.add('hidden');
-  updateDismissed=true;
-  if(updateDec&&updateDec.show)$('updateChip').classList.remove('hidden');
+function renderUpdateNotice(){ // decide o que aparece conforme a tela atual (chamar ao entrar em entry/menu)
+  const d=updateDec;
+  if(!d||!d.show){ updateNoticeOpen=false;
+    $('updateNotice').classList.add('hidden'); $('updateChip').classList.add('hidden'); return; }
+  if(phase==='menu'){ // menu: cartao completo (ou chip, se ja tocou em Depois nesta versao)
+    if(updateNoticeOpen||!updateDismissed())showUpdateNotice(d);
+    else { $('updateNotice').classList.add('hidden'); $('updateChip').classList.remove('hidden'); }
+  } else if(phase==='entry'){ // entrada: chip visivel sem cobrir o login; aviso forte mostra o cartao
+    if(updateNoticeOpen||(d.strong&&!updateDismissed()))showUpdateNotice(d);
+    else { $('updateNotice').classList.add('hidden'); $('updateChip').classList.remove('hidden'); }
+  } else { // partida/busca/etc.: nao interrompe; fica pendente e aparece ao voltar
+    updateNoticeOpen=false;
+    $('updateNotice').classList.add('hidden'); $('updateChip').classList.add('hidden');
+  }
 }
-function checkForUpdate(){
-  if(updateChecked)return; updateChecked=true;
+function hideUpdateNotice(){ // "Depois": fecha, joga mesmo assim, chip fica visivel
+  updateNoticeOpen=false;
+  if(updateDec&&updateDec.show)updateDismissedFor=updateDec.latest;
+  $('updateNotice').classList.add('hidden');
+  if(updateDec&&updateDec.show&&(phase==='menu'||phase==='entry'))$('updateChip').classList.remove('hidden');
+}
+function checkForUpdate(force){
+  if(updateChecking)return Promise.resolve(false);
+  const now=Date.now();
+  if(!force&&updateLastCheckAt&&now-updateLastCheckAt<15000)return Promise.resolve(false); // evita rajada ao trocar de tela
+  updateChecking=true; updateLastCheckAt=now;
   const base=SERVER.replace(/^ws:/,'http:').replace(/^wss:/,'https:').replace(/\/$/,'');
   const ctrl=('AbortController' in window)?new AbortController():null;
   const to=ctrl?setTimeout(()=>ctrl.abort(),6000):null;
-  fetch(base+'/version?t='+Date.now(),ctrl?{signal:ctrl.signal}:undefined)
-    .then(r=>r.ok?r.json():null)
-    .then(info=>{ if(to)clearTimeout(to); if(!info)return;
+  return fetch(base+'/version?t='+now,ctrl?{signal:ctrl.signal,cache:'no-store'}:{cache:'no-store'})
+    .then(r=>{ if(!r.ok)throw new Error('version http '+r.status); return r.json(); })
+    .then(info=>{ if(to)clearTimeout(to);
+      if(!info||!info.latestApp)throw new Error('version invalido');
       updateInfo=info; updateDec=updateDecision(APP_VERSION,info);
-      if(updateDec.show&&!updateDismissed&&phase==='menu')showUpdateNotice(updateDec);
-      else if(updateDec.show&&phase==='menu')$('updateChip').classList.remove('hidden');
+      renderUpdateNotice(); // mostra agora se estiver em entry/menu; senao fica pendente pro menu
+      return true;
     })
-    .catch(()=>{ if(to)clearTimeout(to); updateChecked=false; }); // sem internet: tenta de novo ao voltar pro menu
+    .catch(()=>{ if(to)clearTimeout(to); updateLastCheckAt=0; return false; }) // falhou: proxima tela/periodica tenta de novo
+    .then(ok=>{ updateChecking=false; return ok; });
+}
+function startUpdateChecks(){ // ao abrir + a cada 60s + ao voltar pro app
+  checkForUpdate(true);
+  if(updateTimer)clearInterval(updateTimer);
+  updateTimer=setInterval(()=>checkForUpdate(true),UPDATE_CHECK_MS);
+  if(typeof document!=='undefined'&&document.addEventListener)
+    document.addEventListener('visibilitychange',()=>{ if(!document.hidden)checkForUpdate(true); });
 }
 /*__UPDATE_LOGIC_END__*/
 
@@ -1437,16 +1469,16 @@ function renderEntry(){
 function showEntry(msg){ phase='entry'; entered=false; clearInterval(searchTimer); clearInterval(countTimer);
   hideAll(); $('entry').classList.remove('hidden');
   $('entryBtns').classList.remove('hidden'); $('entryForm').classList.add('hidden');
-  $('entryMsg').textContent=msg||''; renderEntry(); firing=false; aiming=false; }
+  $('entryMsg').textContent=msg||''; renderEntry(); firing=false; aiming=false;
+  renderUpdateNotice(); checkForUpdate(); } // aviso pendente aparece (chip) ja na entrada
 let netStatusTimer=null;
 function setNetStatus(msg){ const el=$('netStatus'); if(!el)return;
   el.textContent=msg||''; el.style.opacity=msg?1:0;
   clearTimeout(netStatusTimer);
   if(msg)netStatusTimer=setTimeout(()=>{el.style.opacity=0;},4200); }
 function showMenu(){ clearTracers(); clearPreview(); refreshMenuPreview(); refreshViewport(); phase='menu'; entered=true; clearInterval(searchTimer); clearInterval(countTimer); hideAll(); $('menu').classList.remove('hidden'); firing=false; aiming=false; adsT=0; if(camera){camera.fov=HIP_FOV;camera.updateProjectionMatrix();}
-  if(updateDec&&updateDec.show&&!updateDismissed)showUpdateNotice(updateDec);
-  else if(updateDec&&updateDec.show)$('updateChip').classList.remove('hidden'); // lembrete no menu
-  checkForUpdate(); } // se a 1ª consulta falhou (sem internet), tenta de novo aqui
+  renderUpdateNotice(); // decisao que chegou antes do menu aparece agora (cartao ou chip)
+  checkForUpdate(); } // e reconsulta (com freio de 15s) pra pegar versao que saiu com o jogo aberto
 const MODE_LABEL={solo:'👤 SOLO · 1 contra 1',duo:'👥 DUO · 2 contra 2',squad:'🪖 SQUAD · 4 contra 4'};
 function showSearching(){ phase='searching'; hideAll(); $('searching').classList.remove('hidden');
   $('searchMode').textContent=MODE_LABEL[selMode]||selMode;
@@ -1882,7 +1914,7 @@ function init(){
   $('btnUpdateNow').onclick=()=>{ audio(); if(!updateDec||!updateDec.url)return;
     const w=window.open(updateDec.url,'_blank'); // no app, o Android abre no navegador
     if(!w)location.href=updateDec.url; };
-  checkForUpdate(); // ao abrir: tem versão nova? (aviso aparece ao chegar no menu)
+  startUpdateChecks(); // ao abrir + a cada 60s: tem versão nova? (chip na entrada, cartão no menu)
   renderAccount();
   showEntry(); // primeira tela: entrada (conta / Google em breve / convidado)
   if(authToken){ // sessao salva: entra direto no menu, sem digitar de novo
