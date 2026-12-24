@@ -20,6 +20,14 @@
 // Aviso visivel (v2.4): cartao e chip de atualizacao bem maiores no cliente.
 // Mapa novo + HUD novo + agachar/deitar (v2.4): Deserto Dourado alterna com a Vila Verde;
 // cliente antigo (sem appVersion>=2.4) joga na Vila pra nao dessincronizar.
+// Entrar com Google (v2.5): fluxo id_token/form_post no navegador, servidor
+// valida assinatura/iss/aud/exp/nonce com as chaves publicas do Google,
+// cria/recupera a conta e devolve a sessao pro jogo por polling com state
+// de uso unico. Sem Client Secret em lugar nenhum; senha do Google nunca
+// e pedida dentro do jogo.
+// Login (v2.5): correcao urgente — na v2.4 o cliente quebrava ao carregar
+// (posture usava POSTURES antes da declaracao) e nenhum botao da entrada
+// funcionava. Aviso de atualizacao na entrada virou so chip, sem cobrir login.
 // Vida regenera (v2.0): apos 4s sem tomar dano, recupera ate 200 (servidor manda).
 // Armas (v2.0): rifle/sniper/faca + granada, dano/alcance/cadencia no servidor.
 // Folego (v2.0): correr gasta, recupera parado; velocidade validada aqui.
@@ -46,9 +54,9 @@ const COUNTDOWN_MS = parseInt(process.env.ORVEX_COUNTDOWN_MS || '3000', 10);   /
 // Quem abrir o jogo com versão antiga vê o aviso com botão ATUALIZAR.
 // (Também dá pra trocar sem mexer no código, pelas variáveis de ambiente
 //  ORVEX_LATEST_APP_VERSION / ORVEX_UPDATE_URL / ORVEX_UPDATE_NOTES.)
-const LATEST_APP_VERSION = process.env.ORVEX_LATEST_APP_VERSION || '2.4';
-const UPDATE_URL = process.env.ORVEX_UPDATE_URL || 'https://muse.ai/files/1519010587958974/976062062109594/zlklresglese6randwje1leu/ORVEX-v2.4.apk'; // <-- link do APK mais novo (preencher a cada entrega)
-const UPDATE_NOTES = process.env.ORVEX_UPDATE_NOTES || 'Novidades: mapa novo Deserto Dourado, HUD novo, agachar/deitar, boneco mais realista e aviso de atualização maior e mais visível!';
+const LATEST_APP_VERSION = process.env.ORVEX_LATEST_APP_VERSION || '2.5';
+const UPDATE_URL = process.env.ORVEX_UPDATE_URL || 'https://muse.ai/files/1519010587958974/1189342997152016/os3lingu5weft7g6l4y4zy8g/ORVEX-v2.5.apk'; // <-- link do APK mais novo (preencher a cada entrega)
+const UPDATE_NOTES = process.env.ORVEX_UPDATE_NOTES || 'Correção urgente do login e Entrar com Google funcionando!';
 const MIN_APP_VERSION = process.env.ORVEX_MIN_APP_VERSION || '2.0'; // mapa novo: versao antiga atravessaria as casas, entao o aviso fica forte
 const MAP = 56;
 // Aparencia do personagem: listas fechadas (mesmos tamanhos do cliente), sem texto livre
@@ -151,6 +159,158 @@ function noteLoginFail(key) {
   rec.count++;
   if (rec.count >= 8) rec.until = now + 10 * 60 * 1000;
   loginFails.set(key, rec);
+}
+
+// ---------- Entrar com Google (OAuth id_token, sem segredo) ----------
+// O jogo pede /auth/google/start, abre a URL do Google no navegador e fica
+// consultando /auth/google/poll. O Google devolve o id_token por POST no
+// /auth/google/callback; aqui validamos de verdade antes de criar sessao.
+const GOOGLE_CLIENT_ID = process.env.ORVEX_GOOGLE_CLIENT_ID ||
+  '60750874277-l1if0mkf7f7hbqornd5g46miov65srfg.apps.googleusercontent.com';
+const GOOGLE_REDIRECT_URI = process.env.ORVEX_GOOGLE_REDIRECT_URI ||
+  'https://orvex-production.up.railway.app/auth/google/callback';
+const GOOGLE_CERTS_URL = process.env.ORVEX_GOOGLE_CERTS_URL ||
+  'https://www.googleapis.com/oauth2/v3/certs';
+const googlePending = new Map(); // state -> {nonce, look, expires, result}
+let googleCertsCache = { at: 0, keys: [] };
+async function googleCerts() {
+  if (Date.now() - googleCertsCache.at < 60 * 60 * 1000 && googleCertsCache.keys.length)
+    return googleCertsCache.keys;
+  const r = await fetch(GOOGLE_CERTS_URL);
+  if (!r.ok) throw new Error('certs http ' + r.status);
+  const j = await r.json();
+  googleCertsCache = { at: Date.now(), keys: Array.isArray(j.keys) ? j.keys : [] };
+  return googleCertsCache.keys;
+}
+function b64urlJson(part) {
+  return JSON.parse(Buffer.from(part, 'base64url').toString('utf8'));
+}
+async function verifyGoogleIdToken(idToken, expectedNonce) {
+  const parts = String(idToken || '').split('.');
+  if (parts.length !== 3) throw new Error('token malformado');
+  const header = b64urlJson(parts[0]);
+  const payload = b64urlJson(parts[1]);
+  if (header.alg !== 'RS256' || !header.kid) throw new Error('alg/kid invalido');
+  const keys = await googleCerts();
+  const jwk = keys.find(k => k.kid === header.kid);
+  if (!jwk) throw new Error('chave desconhecida');
+  const key = crypto.createPublicKey({ key: jwk, format: 'jwk' });
+  const ok = crypto.verify('sha256', Buffer.from(parts[0] + '.' + parts[1]),
+    key, Buffer.from(parts[2], 'base64url'));
+  if (!ok) throw new Error('assinatura invalida');
+  const now = Math.floor(Date.now() / 1000);
+  if (payload.iss !== 'https://accounts.google.com' && payload.iss !== 'accounts.google.com')
+    throw new Error('iss invalido');
+  if (payload.aud !== GOOGLE_CLIENT_ID) throw new Error('aud invalido');
+  if (!payload.exp || payload.exp < now) throw new Error('token expirado');
+  if (!payload.sub) throw new Error('sem sub');
+  if (expectedNonce && payload.nonce !== expectedNonce) throw new Error('nonce invalido');
+  if (payload.email && payload.email_verified === false) throw new Error('email nao verificado');
+  return payload;
+}
+function googleUsernameBase(payload) {
+  const raw = String((payload.email || '').split('@')[0] || payload.name || 'jogador');
+  let base = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 14);
+  if (base.length < 3) base = ('jogador' + base).slice(0, 14);
+  return base;
+}
+function accountFromGoogle(payload, look) {
+  for (const acc of Object.values(db.accounts))
+    if (acc.googleSub && acc.googleSub === payload.sub) return { acc, created: false };
+  const base = googleUsernameBase(payload);
+  let username = base, n = 2;
+  while (db.accounts[username.toLowerCase()]) {
+    const suffix = String(n++);
+    username = base.slice(0, 14 - suffix.length) + suffix;
+  }
+  const acc = { username, salt: '', hash: '', googleSub: payload.sub,
+    email: payload.email || '', createdAt: Date.now(), look: sanitizeLook(look),
+    stats: { matches: 0, wins: 0, kills: 0, deaths: 0, xp: 0 } };
+  db.accounts[username.toLowerCase()] = acc;
+  saveDb();
+  return { acc, created: true };
+}
+function googleAuthUrl(state, nonce) {
+  const q = new URLSearchParams({
+    client_id: GOOGLE_CLIENT_ID, redirect_uri: GOOGLE_REDIRECT_URI,
+    response_type: 'id_token', response_mode: 'form_post',
+    scope: 'openid email profile', state, nonce, prompt: 'select_account',
+  });
+  return 'https://accounts.google.com/o/oauth2/v2/auth?' + q.toString();
+}
+function readBody(req, limit) {
+  return new Promise((resolve, reject) => {
+    let data = '';
+    req.on('data', c => { data += c; if (data.length > (limit || 16384)) reject(new Error('body grande')); });
+    req.on('end', () => resolve(data));
+    req.on('error', reject);
+  });
+}
+function googlePage(res, title, msg) {
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1"><title>ORVEX</title></head>' +
+    '<body style="background:#0b0e14;color:#fff;font-family:Arial,sans-serif;text-align:center;padding:48px 20px">' +
+    '<div style="font-size:44px;font-weight:900"><span style="color:#ff6a00">O</span>RVEX</div>' +
+    '<h1 style="font-size:26px">' + title + '</h1><p style="font-size:18px;color:#ffd9b8">' + msg + '</p></body></html>');
+}
+async function handleGoogleHttp(req, res, url) {
+  const cors = { 'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type' };
+  const json = (code, obj) => { res.writeHead(code,
+    { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors });
+    res.end(JSON.stringify(obj)); };
+  if (req.method === 'OPTIONS') { res.writeHead(204, cors); res.end(); return true; }
+  if (url.pathname === '/auth/google/start' && req.method === 'POST') {
+    let look = null;
+    try { look = JSON.parse(await readBody(req) || '{}').look; } catch (e) {}
+    for (const [k, v] of googlePending) if (v.expires < Date.now()) googlePending.delete(k);
+    const state = crypto.randomBytes(32).toString('base64url');
+    const nonce = crypto.randomBytes(32).toString('base64url');
+    googlePending.set(state, { nonce, look, expires: Date.now() + 10 * 60 * 1000, result: null });
+    json(200, { ok: true, state, url: googleAuthUrl(state, nonce) });
+    return true;
+  }
+  if (url.pathname === '/auth/google/poll' && req.method === 'GET') {
+    const state = url.searchParams.get('state') || '';
+    const pending = googlePending.get(state);
+    if (!pending || pending.expires < Date.now()) {
+      googlePending.delete(state);
+      json(404, { ok: false, error: 'Login com Google expirou. Tenta de novo.' });
+      return true;
+    }
+    if (!pending.result) { json(200, { ok: true, pending: true }); return true; }
+    googlePending.delete(state); // uso unico: sessao so e entregue uma vez
+    if (pending.result.error) json(200, { ok: false, error: pending.result.error });
+    else json(200, { ok: true, pending: false, ...pending.result });
+    return true;
+  }
+  if (url.pathname === '/auth/google/callback' && req.method === 'POST') {
+    let form;
+    try { form = new URLSearchParams(await readBody(req, 32768)); }
+    catch (e) { googlePage(res, 'Deu erro no login', 'Volta pro ORVEX e tenta de novo.'); return true; }
+    const state = form.get('state') || '';
+    const pending = googlePending.get(state);
+    if (!pending || pending.expires < Date.now()) {
+      googlePage(res, 'Login expirou', 'Volta pro ORVEX e toca em Entrar com Google de novo.');
+      return true;
+    }
+    try {
+      if (form.get('error')) throw new Error('google recusou');
+      const payload = await verifyGoogleIdToken(form.get('id_token'), pending.nonce);
+      const { acc, created } = accountFromGoogle(payload, pending.look);
+      const token = newSession(acc.username);
+      pending.result = { token, profile: profileOf(acc), created };
+      googlePage(res, '✅ Login feito!', 'Volta pro ORVEX que você já entrou. Pode fechar esta página.');
+    } catch (e) {
+      pending.result = { error: 'O Google não confirmou o login. Tenta de novo ou entra como convidado.' };
+      googlePage(res, 'Não deu pra entrar', 'Volta pro ORVEX e tenta de novo, ou entra como convidado.');
+    }
+    return true;
+  }
+  return false;
 }
 
 /*__MAP_LOGIC_START__*/
@@ -360,7 +520,13 @@ function mapFields(room){ const info=mapInfo(room&&room.mapId);
 function roomColliders(room){ return COLLIDERS_BY_MAP[mapInfo(room&&room.mapId).id]; }
 
 const server = http.createServer((req, res) => {
-  if (req.url === '/' || req.url === '/index.html') {
+  const url = new URL(req.url, 'http://localhost');
+  if (url.pathname.startsWith('/auth/google/')) {
+    handleGoogleHttp(req, res, url).catch(() => {
+      if (!res.headersSent) { res.writeHead(500, {'Content-Type':'application/json','Access-Control-Allow-Origin':'*'}); }
+      res.end(JSON.stringify({ ok: false, error: 'Deu erro no servidor. Tenta de novo.' }));
+    });
+  } else if (req.url === '/' || req.url === '/index.html') {
     const file = path.join(__dirname, 'public', 'index.html');
     fs.readFile(file, (err, data) => {
       if (err) { res.writeHead(200, {'Content-Type':'text/plain; charset=utf-8'}); res.end('ORVEX servidor online.'); }
@@ -373,7 +539,7 @@ const server = http.createServer((req, res) => {
       minApp: MIN_APP_VERSION, updateUrl: UPDATE_URL, notes: UPDATE_NOTES }));
   } else if (req.url === '/health') {
     res.writeHead(200, {'Content-Type':'application/json', 'Access-Control-Allow-Origin':'*'});
-    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '2.4', latestApp: LATEST_APP_VERSION,
+    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '2.5', latestApp: LATEST_APP_VERSION,
       rooms: rooms.size,
       accounts: Object.keys(db.accounts).length,
       queues: Object.fromEntries(Object.entries(queues).map(([m,q])=>[m,q.length])) }));
@@ -698,7 +864,8 @@ wss.on('connection',(ws,req)=>{
       send({t:'authOk',token,profile:profileOf(player.account),created:true});
     }else{ // login
       const acc=db.accounts[lower];
-      if(!acc){ noteLoginFail(key); return send({t:'authErr',msg:'Usuário ou senha errados. Confere e tenta de novo.'}); }
+      if(!acc){ noteLoginFail(key); return send({t:'authErr',msg:'Essa conta não existe. Confere o nome, toca em CRIAR CONTA ou entra como convidado.'}); }
+      if(!acc.hash) return send({t:'authErr',msg:'Essa conta é do Google. Toca em Entrar com Google pra entrar.'});
       const hash=await hashPassword(password,acc.salt);
       const ok=crypto.timingSafeEqual(hash,Buffer.from(acc.hash,'hex'));
       if(!ok){ noteLoginFail(key); return send({t:'authErr',msg:'Usuário ou senha errados. Confere e tenta de novo.'}); }
@@ -715,7 +882,7 @@ wss.on('connection',(ws,req)=>{
     }
     else if(m.t==='auth'){ // retoma sessão pelo token salvo no aparelho
       const acc=accountFromToken(m.token);
-      if(!acc) return send({t:'authErr',msg:'Sessão expirada. Entra de novo com usuário e senha.',expired:true});
+      if(!acc) return send({t:'authErr',msg:'Sua sessão não vale mais (a conta pode ter sido apagada numa atualização do servidor). Cria uma conta de novo ou entra como convidado.',expired:true});
       bindAccount(acc);
       send({t:'authOk',token:m.token,profile:profileOf(acc),resumed:true});
     }
