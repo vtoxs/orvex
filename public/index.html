@@ -59,6 +59,7 @@
   .lobbyTeam.blue h3{color:#7ec3ff}.lobbyTeam.red h3{color:#ff9a8a}
   .lobbyPlayer{font-size:3.6vmin;font-weight:700;padding:.8vmin 1vmin;text-align:center}
   .lobbyPlayer.dim{color:#7d8698;font-weight:600}
+  #lobbyMap{font-size:5vmin;color:#ffd23e;font-weight:900;margin-top:1vmin;text-shadow:0 .4vmin 1vmin #000}
   #lobbyStatus{margin-top:3vmin;font-size:3.2vmin;color:#ffd9b8;font-weight:700;text-align:center;padding:0 6vmin}
   .menuBtns{margin-top:6vmin;display:flex;gap:3vmin;z-index:2}
   .bigBtn{background:linear-gradient(180deg,#ff7a1a,#e64e00);border:none;color:#fff;font-weight:900;font-size:4.6vmin;padding:2.4vmin 9vmin;border-radius:2vmin;box-shadow:0 1vmin 0 #8a3000,0 2vmin 4vmin rgba(0,0,0,.5);letter-spacing:.08em}
@@ -88,30 +89,60 @@
   #hitmark::before,#hitmark::after{content:'';position:absolute;background:#ffd23e;box-shadow:0 0 1vmin #ff6a00}
   #hitmark::before{left:50%;top:0;width:.7vmin;height:100%;transform:translateX(-50%)}
   #hitmark::after{top:50%;left:0;height:.7vmin;width:100%;transform:translateY(-50%)}
-  #scorebar{position:absolute;top:2vmin;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:2vmin;background:rgba(5,8,14,.55);padding:1vmin 3.5vmin;border-radius:2vmin;font-weight:900}
-  #scoreBlue{color:#4db2ff;font-size:5vmin}#scoreRed{color:#ff5252;font-size:5vmin}
-  #timer{font-size:3.6vmin;color:#fff;min-width:11vmin;text-align:center}
-  #goal{font-size:2.4vmin;color:#9aa3b5;font-weight:700}
-  #hpWrap{position:absolute;left:4vmin;bottom:4vmin;width:34vmin}
-  #hpLabel{font-size:2.8vmin;font-weight:800;color:#cfe3ff;text-shadow:0 .3vmin .6vmin #000}
-  #hpBarBg{height:3.4vmin;background:rgba(0,0,0,.55);border:.35vmin solid rgba(255,255,255,.35);border-radius:1.2vmin;overflow:hidden;margin-top:.6vmin}
-  #hpBar{height:100%;width:100%;background:linear-gradient(90deg,#2ee66b,#a6ff5e);transition:width .15s}
-  #ammo{position:absolute;right:5vmin;bottom:4vmin;text-align:right}
-  #ammoNum{font-size:8vmin;font-weight:900;text-shadow:0 .5vmin 1vmin #000;line-height:1}
-  #ammoNum small{font-size:3.6vmin;color:#aeb6c6}
-  #weaponName{font-size:3vmin;font-weight:800;color:#ffb37a;letter-spacing:.15em}
-  #feed{position:absolute;top:11vmin;right:3vmin;text-align:right;font-size:2.9vmin;font-weight:700;text-shadow:0 .3vmin .6vmin #000;line-height:1.6}
+  .hudPanel{background:linear-gradient(160deg,rgba(16,24,40,.78),rgba(7,11,20,.68));border:.35vmin solid rgba(255,255,255,.28);border-radius:2.4vmin;box-shadow:0 1.2vmin 3vmin rgba(0,0,0,.45),inset 0 .3vmin 0 rgba(255,255,255,.14)}
+  #scorebar{position:absolute;top:1.8vmin;left:50%;transform:translateX(-50%);display:flex;align-items:stretch;gap:1.4vmin;padding:1.1vmin 1.4vmin;font-weight:900}
+  .scoreTeam{display:flex;align-items:center;gap:1.2vmin;padding:.5vmin 2vmin;border-radius:1.7vmin;border:.3vmin solid rgba(255,255,255,.25)}
+  .scoreTeam span{font-size:2.5vmin;letter-spacing:.12em;color:#eef2f8}
+  .scoreTeam strong{font-size:5.2vmin;line-height:1;text-shadow:0 .4vmin .8vmin #000}
+  .scoreTeam.blue{background:linear-gradient(180deg,rgba(43,125,224,.85),rgba(20,70,140,.85))}
+  .scoreTeam.red{background:linear-gradient(180deg,rgba(224,58,43,.85),rgba(140,28,20,.85))}
+  #scoreBlue{color:#dff2ff}#scoreRed{color:#ffe1dc}
+  #scoreMid{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:15vmin;padding:0 1vmin}
+  #timer{font-size:4.4vmin;line-height:1;color:#fff;text-shadow:0 .4vmin .8vmin #000;font-variant-numeric:tabular-nums}
+  #timer.urgent{color:#ff5252;animation:hudPulse .7s ease-in-out infinite}
+  #goal{font-size:2.3vmin;color:#ffb37a;font-weight:900;letter-spacing:.1em;margin-top:.5vmin}
+  @keyframes hudPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+  #hpWrap{position:absolute;left:2.5vmin;bottom:1.8vmin;width:43vmin;padding:1.3vmin 1.8vmin 1.5vmin}
+  #hpWrap.low{border-color:rgba(255,82,82,.9);box-shadow:0 0 3vmin rgba(255,59,48,.65)}
+  .hudRow{display:flex;align-items:center;justify-content:space-between;gap:1.5vmin}
+  #hpLabel{font-size:3vmin;font-weight:900;color:#cfe3ff;letter-spacing:.08em;text-shadow:0 .3vmin .6vmin #000}
+  #hpLabel.regen{color:#8dffb0}
+  #hpNum{font-size:3.6vmin;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 .3vmin .6vmin #000}
+  #hpNum small{font-size:2.4vmin;color:#aeb6c6}
+  #postureLabel{font-size:2.3vmin;font-weight:900;color:#ffd23e;letter-spacing:.08em;white-space:nowrap}
+  #hpBarBg{height:3.3vmin;background:rgba(0,0,0,.62);border:.32vmin solid rgba(255,255,255,.4);border-radius:1.1vmin;overflow:hidden;margin-top:.7vmin;box-shadow:inset 0 .5vmin 1vmin rgba(0,0,0,.65)}
+  #hpBar{height:100%;width:100%;background:linear-gradient(90deg,#2ee66b,#a6ff5e);transition:width .15s;box-shadow:inset 0 .8vmin 0 rgba(255,255,255,.28)}
+  #hpBar.regen{filter:brightness(1.35);box-shadow:0 0 2vmin rgba(80,255,140,.8)}
+  #stRow{display:flex;align-items:center;gap:1.2vmin;margin-top:.9vmin}
+  #stLabel{font-size:2.4vmin;font-weight:900;color:#a6ffe8;letter-spacing:.06em;white-space:nowrap}
+  #stBarBg{flex:1;height:1.9vmin;background:rgba(0,0,0,.62);border:.28vmin solid rgba(255,255,255,.32);border-radius:1vmin;overflow:hidden}
+  #stBar{height:100%;width:100%;background:linear-gradient(90deg,#2ee6c8,#a6ffe8);transition:width .15s}
+  #stBar.exhausted{background:linear-gradient(90deg,#e62e2e,#ff8a5e)}
+  #stNum{font-size:2.5vmin;font-weight:900;color:#e6ebf4;min-width:7vmin;text-align:right;font-variant-numeric:tabular-nums}
+  #ammo{position:absolute;right:2.5vmin;bottom:1.8vmin;width:31vmin;padding:1.2vmin 2vmin 1.4vmin;text-align:right}
+  #ammo.low{border-color:rgba(255,176,32,.95);box-shadow:0 0 3vmin rgba(255,150,0,.6)}
+  #weaponName{font-size:2.8vmin;font-weight:900;color:#ffb37a;letter-spacing:.14em;white-space:nowrap}
+  #ammoNum{font-size:8.2vmin;font-weight:900;text-shadow:0 .5vmin 1vmin #000;line-height:.95;font-variant-numeric:tabular-nums}
+  #ammoNum small{font-size:3.4vmin;color:#aeb6c6}
+  #ammoState{font-size:2.3vmin;font-weight:900;color:#8b93a5;letter-spacing:.12em;min-height:2.8vmin}
+  #ammo.low #ammoState{color:#ffb020}
+  #feed{position:absolute;top:30vmin;right:2.5vmin;display:flex;flex-direction:column;align-items:flex-end;gap:.8vmin;font-size:2.8vmin;font-weight:800;text-shadow:0 .3vmin .6vmin #000}
+  #feed div{background:rgba(7,11,20,.62);border:.28vmin solid rgba(255,255,255,.2);border-radius:1.6vmin;padding:.7vmin 1.6vmin}
   #feed .b{color:#4db2ff}#feed .r{color:#ff7070}
-  #minimap{position:absolute;top:2vmin;left:2.5vmin;width:22vmin;height:22vmin;background:rgba(5,10,18,.55);border:.35vmin solid rgba(255,255,255,.3);border-radius:2vmin}
+  #minimapWrap{position:absolute;top:1.8vmin;left:2.5vmin;width:21vmin}
+  #minimap{display:block;width:21vmin;height:21vmin;background:rgba(5,10,18,.62);border:.4vmin solid rgba(255,255,255,.38);border-radius:2.4vmin;box-shadow:0 1.2vmin 3vmin rgba(0,0,0,.45)}
+  #mapLabel{margin-top:.8vmin;text-align:center;font-size:2.5vmin;font-weight:900;color:#ffd23e;background:rgba(7,11,20,.62);border:.28vmin solid rgba(255,255,255,.22);border-radius:1.6vmin;padding:.6vmin 1vmin;white-space:nowrap;overflow:hidden}
   #dmgVin{position:absolute;inset:0;background:radial-gradient(ellipse,transparent 55%,rgba(255,0,0,.55));opacity:0}
-  #centerMsg{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font-size:7vmin;font-weight:900;text-shadow:0 .6vmin 1.4vmin #000;text-align:center;opacity:0;transition:opacity .2s}
+  #centerMsg{position:absolute;left:50%;top:27%;transform:translate(-50%,-50%);max-width:82vw;font-size:6.4vmin;font-weight:900;text-shadow:0 .6vmin 1.4vmin #000;text-align:center;opacity:0;transition:opacity .2s;background:rgba(7,11,20,.55);border:.35vmin solid rgba(255,255,255,.25);border-radius:2.6vmin;padding:1.6vmin 4vmin;white-space:nowrap}
   /* ---------- CONTROLES ---------- */
   .ctl{position:fixed;z-index:15;pointer-events:auto}
-  #joyBase{left:6vmin;bottom:13vmin;width:30vmin;height:30vmin;border-radius:50%;background:rgba(255,255,255,.07);border:.45vmin solid rgba(255,255,255,.35)}
-  #joyKnob{left:50%;top:50%;width:13vmin;height:13vmin;border-radius:50%;background:rgba(255,255,255,.35);border:.45vmin solid rgba(255,255,255,.6);transform:translate(-50%,-50%);position:absolute}
+  #joyBase{left:6vmin;bottom:14vmin;width:30vmin;height:30vmin;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.05),rgba(10,16,28,.38));border:.45vmin solid rgba(255,255,255,.42);box-shadow:0 1.2vmin 3vmin rgba(0,0,0,.4),inset 0 0 4vmin rgba(255,255,255,.08)}
+  #joyKnob{left:50%;top:50%;width:13vmin;height:13vmin;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.62),rgba(150,170,200,.34));border:.45vmin solid rgba(255,255,255,.72);box-shadow:0 .8vmin 2vmin rgba(0,0,0,.45);transform:translate(-50%,-50%);position:absolute}
   #btnFire{right:7vmin;bottom:14vmin;width:24vmin;height:24vmin;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,150,60,.9),rgba(220,60,0,.85));border:.6vmin solid rgba(255,255,255,.7);font-size:9vmin;display:flex;align-items:center;justify-content:center;color:#fff;text-shadow:0 .4vmin .8vmin #000}
   #btnFire.on{background:radial-gradient(circle at 35% 30%,#ffd23e,#ff6a00)}
-  .roundBtn{width:14vmin;height:14vmin;border-radius:50%;background:rgba(20,26,40,.55);border:.45vmin solid rgba(255,255,255,.45);color:#fff;font-size:3vmin;font-weight:900;display:flex;align-items:center;justify-content:center;text-align:center}
+  .roundBtn{width:14vmin;height:14vmin;border-radius:50%;background:linear-gradient(160deg,rgba(42,56,82,.72),rgba(10,16,28,.68));border:.45vmin solid rgba(255,255,255,.5);box-shadow:0 1vmin 2.4vmin rgba(0,0,0,.45),inset 0 .4vmin 0 rgba(255,255,255,.18);color:#fff;font-size:2.9vmin;font-weight:900;line-height:1.15;display:flex;align-items:center;justify-content:center;text-align:center;text-shadow:0 .3vmin .6vmin #000}
+  .roundBtn.on{background:linear-gradient(160deg,rgba(255,150,40,.95),rgba(230,78,0,.92));border:.65vmin solid #ffd23e;box-shadow:0 0 3.5vmin rgba(255,160,0,.95);transform:scale(1.1)}
+  .roundBtn.empty{opacity:.42;filter:grayscale(.7)}
   #btnJump{right:35vmin;bottom:10vmin}
   #btnAim{left:4vmin;bottom:47vmin}
   #btnAim.on{background:rgba(255,106,0,.92);border:.7vmin solid #ffd23e;box-shadow:0 0 3.5vmin rgba(255,160,0,.95);transform:scale(1.12)}
@@ -124,19 +155,17 @@
   #adsSight .dot{position:absolute;left:50%;top:50%;width:1.7vmin;height:1.7vmin;border-radius:50%;background:#ff3b30;border:.35vmin solid #fff;transform:translate(-50%,-50%);box-shadow:0 0 0 .3vmin rgba(0,0,0,.85),0 0 1.6vmin #ff3b30}
   #adsSight.on{opacity:1}
   #cross.ads{opacity:0}
-  #hpBar.regen{filter:brightness(1.35);box-shadow:0 0 2vmin rgba(80,255,140,.8)}
-  #hpLabel.regen{color:#8dffb0}
   #cross.ads{width:4.2vmin;height:4.2vmin}
   #btnReload{right:9vmin;bottom:42vmin}
   #btnSprint{right:35vmin;bottom:26vmin}
   #btnSprint.on{background:rgba(46,230,107,.9);border:.7vmin solid #a6ff5e;box-shadow:0 0 3.5vmin rgba(80,255,140,.95);transform:scale(1.12)}
   #btnWeapon{right:35vmin;bottom:42vmin;width:15vmin;height:15vmin}
   #btnGrenade{left:38vmin;bottom:47vmin}
-  #btnGrenade.on{background:rgba(255,106,0,.75);border-color:#ffd23e}
-  #stBarBg{height:2.2vmin;background:rgba(0,0,0,.55);border:.3vmin solid rgba(255,255,255,.3);border-radius:1vmin;overflow:hidden;margin-top:.5vmin}
-  #stBar{height:100%;width:100%;background:linear-gradient(90deg,#2ee6c8,#a6ffe8);transition:width .15s}
-  #stBar.exhausted{background:linear-gradient(90deg,#e62e2e,#ff8a5e)}
-  #btnPause{top:2vmin;right:3vmin;width:10vmin;height:10vmin;font-size:4.5vmin}
+  #btnCrouch{top:14vmin;right:18.5vmin;width:13vmin;height:13vmin;font-size:2.6vmin}
+  #btnProne{top:14vmin;right:2.5vmin;width:13vmin;height:13vmin;font-size:2.6vmin}
+  #btnCrouch.on{background:linear-gradient(160deg,rgba(46,180,230,.95),rgba(20,100,190,.92));border-color:#a6e8ff;box-shadow:0 0 3.5vmin rgba(80,200,255,.95)}
+  #btnProne.on{background:linear-gradient(160deg,rgba(150,90,255,.95),rgba(90,40,190,.92));border-color:#d9b0ff;box-shadow:0 0 3.5vmin rgba(170,110,255,.95)}
+  #btnPause{top:1.8vmin;right:2.5vmin;width:10vmin;height:10vmin;font-size:4.5vmin}
   /* ---------- FIM / PAUSA ---------- */
   #end{background:rgba(5,8,14,.78)}
   #endTitle{font-size:13vmin;font-weight:900;letter-spacing:.05em}
@@ -163,17 +192,20 @@
   .chip.sel{border-color:#ff6a00;background:rgba(255,106,0,.3)}
   .swatch{width:6.4vmin;height:6.4vmin;border-radius:50%;border:.45vmin solid rgba(255,255,255,.35)}
   .swatch.sel{border-color:#ffd23e;box-shadow:0 0 2vmin rgba(255,210,62,.8)}
-  /* ---------- AVISO DE ATUALIZAÇÃO ---------- */
-  #updateNotice{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(5,8,14,.72)}
-  #updateCard{width:min(104vmin,92vw);background:linear-gradient(165deg,#2a1a0c,#14100e 70%);border:.5vmin solid #ff6a00;border-radius:3.5vmin;padding:4.5vmin 5vmin;text-align:center;box-shadow:0 0 6vmin rgba(255,106,0,.45)}
-  #updateCard.strong{border-color:#e62e2e;box-shadow:0 0 6vmin rgba(230,46,46,.55)}
-  #updateTitle{font-size:6vmin;font-weight:900;letter-spacing:.02em}
-  #updateText{font-size:3.8vmin;font-weight:800;color:#ffd9b8;margin-top:2vmin;line-height:1.5}
-  #updateWarn{font-size:3.6vmin;font-weight:900;color:#ff9a8a;margin-top:1.8vmin;line-height:1.5}
-  #updateNotes{font-size:3.4vmin;font-weight:700;color:#c6cddc;margin-top:1.8vmin;line-height:1.55}
-  #updateBtns{margin-top:4vmin;display:flex;gap:3vmin;justify-content:center;align-items:center}
-  #btnUpdateNow{font-size:5vmin;padding:2.6vmin 10vmin;animation:pulse 1.4s ease-in-out infinite}
-  #updateChip{position:fixed;top:2.5vmin;right:3.5vmin;z-index:25;background:rgba(255,106,0,.92);border:.4vmin solid #ffd23e;color:#fff;font-weight:900;font-size:3.2vmin;padding:1.8vmin 3.5vmin;border-radius:2vmin;box-shadow:0 0 3vmin rgba(255,106,0,.6)}
+  /* ---------- AVISO DE ATUALIZAÇÃO (grande, impossível de não ver) ---------- */
+  #updateNotice{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(5,8,14,.82);padding:3vmin}
+  #updateCard{width:min(150vmin,94vw);max-height:94vh;overflow-y:auto;background:linear-gradient(165deg,#3a2108,#14100e 72%);border:.9vmin solid #ffb020;border-radius:4.5vmin;padding:5vmin 6vmin;text-align:center;box-shadow:0 0 9vmin rgba(255,150,0,.75),inset 0 0 5vmin rgba(255,106,0,.18)}
+  #updateCard.strong{border-color:#ff3b30;box-shadow:0 0 10vmin rgba(255,59,48,.8),inset 0 0 5vmin rgba(255,59,48,.2)}
+  #updateTitle{font-size:8.6vmin;font-weight:900;letter-spacing:.01em;line-height:1.08;text-shadow:0 .5vmin 1.2vmin #000}
+  #updateText{font-size:4.7vmin;font-weight:900;color:#fff;margin-top:2.4vmin;line-height:1.35}
+  #updateWarn{font-size:4.3vmin;font-weight:900;color:#ffb3ab;margin-top:2vmin;line-height:1.4}
+  #updateNotes{font-size:4vmin;font-weight:800;color:#e6ebf4;margin-top:2vmin;line-height:1.45}
+  #updateBtns{margin-top:4.5vmin;display:flex;gap:4vmin;justify-content:center;align-items:center;flex-wrap:wrap}
+  #btnUpdateNow{min-width:min(64vmin,82vw);min-height:16vmin;font-size:7vmin;line-height:1;padding:3.5vmin 8vmin;border:.7vmin solid #d9ffb0;border-radius:3vmin;background:linear-gradient(180deg,#54e33d,#159947);box-shadow:0 1.2vmin 0 #075c27,0 0 6vmin rgba(80,255,120,.9);animation:updatePulse 1.1s ease-in-out infinite}
+  #btnUpdateNow:active{transform:translateY(.7vmin) scale(1.01);box-shadow:0 .5vmin 0 #075c27,0 0 7vmin rgba(80,255,120,1)}
+  #btnUpdateLater{min-height:12vmin;font-size:4.3vmin;padding:2.8vmin 6vmin;border-width:.5vmin}
+  @keyframes updatePulse{0%,100%{transform:scale(1);box-shadow:0 1.2vmin 0 #075c27,0 0 4vmin rgba(80,255,120,.75)}50%{transform:scale(1.045);box-shadow:0 1.2vmin 0 #075c27,0 0 9vmin rgba(80,255,120,1)}}
+  #updateChip{position:fixed;top:3vmin;right:3vmin;z-index:35;max-width:92vw;min-height:13vmin;background:linear-gradient(180deg,#54e33d,#159947);border:.65vmin solid #ffd23e;color:#fff;font-weight:900;font-size:4.8vmin;line-height:1.1;padding:2.8vmin 5vmin;border-radius:3vmin;box-shadow:0 1vmin 0 #075c27,0 0 6vmin rgba(80,255,120,.95);animation:updatePulse 1.1s ease-in-out infinite}
   /* ---------- TELA DE ENTRADA ---------- */
   #entry{background:radial-gradient(ellipse at 50% 32%,#2a1408 0%,#14100e 48%,#0b0e14 100%)}
   #entry .glow{position:absolute;width:74vmin;height:74vmin;border-radius:50%;background:radial-gradient(circle,rgba(255,90,0,.30),transparent 65%);top:4%;left:50%;transform:translateX(-50%)}
@@ -217,7 +249,7 @@
     </div>
   </div>
   <div id="entryMsg"></div>
-  <div id="entryVersion">ORVEX v2.3</div>
+  <div id="entryVersion">ORVEX v2.4</div>
 </div>
 
 <div id="menu" class="screen hidden">
@@ -253,18 +285,18 @@
   <button id="btnHelp" title="Ajuda">?</button>
   <div id="helpCard" class="hidden">
     <div id="helpTitle">COMO JOGAR</div>
-    <div id="helpText">🕹 Analógico: andar<br>👆 Arrastar: mirar<br>🎯 Botão laranja: atirar<br>🔭 Segurar MIRA (esquerda): mira sem a arma na tela<br>🎯 TIRO da esquerda: atira mirando<br>🔫 Arma: rifle, sniper e faca · 💣 Granada ×2<br>🏃 CORRER gasta fôlego<br>❤️ Vida recupera sozinha sem tomar dano<br>⬆ Pular · ↻ Recarregar<br><br>Primeiro time a 20 eliminações vence.</div>
+    <div id="helpText">🕹 Analógico: andar<br>👆 Arrastar: mirar<br>🎯 Botão laranja: atirar<br>🔭 Segurar MIRA (esquerda): mira sem a arma na tela<br>🎯 TIRO da esquerda: atira mirando<br>🔫 Arma: rifle, sniper e faca · 💣 Granada ×2<br>🏃 CORRER gasta fôlego e levanta<br>🧎 AGACHAR / 🛌 DEITAR: alvo menor, anda devagar<br>❤️ Vida recupera sozinha sem tomar dano<br>⬆ Pular · ↻ Recarregar<br><br>Primeiro time a 20 eliminações vence.</div>
     <button class="smallBtn" id="btnHelpClose">FECHAR</button>
   </div>
   <div id="accountStatus" class="hidden"></div>
   <div id="netStatus"></div>
-  <div id="version">ORVEX v2.3</div>
+  <div id="version">ORVEX v2.4</div>
 </div>
 
-<button id="updateChip" class="hidden">🔄 Atualização disponível</button>
+<button id="updateChip" class="hidden">🔄 ATUALIZAR AGORA</button>
 <div id="updateNotice" class="hidden">
   <div id="updateCard">
-    <div id="updateTitle">🔄 Atualização nova disponível!</div>
+    <div id="updateTitle">🔄 Nova versão disponível! Toque para atualizar</div>
     <div id="updateText"></div>
     <div id="updateWarn" class="hidden"></div>
     <div id="updateNotes"></div>
@@ -278,6 +310,7 @@
 <div id="lobby" class="screen hidden">
   <h2 id="lobbyTitle">🌐 SALA ONLINE</h2>
   <div id="lobbyMode" style="font-size:3.6vmin;color:#ffb37a;font-weight:900;margin-top:.5vmin"></div>
+  <div id="lobbyMap">🗺️ Mapa: 🏡 Vila Verde</div>
   <div id="lobbyCodeLabel" style="font-size:3.2vmin;color:#aeb6c6;font-weight:700;margin-top:1vmin">Manda esse código pros amigos entrarem:</div>
   <div id="roomCodeBig">----</div>
   <div id="countBig" class="hidden">3</div>
@@ -341,13 +374,21 @@
 
 <div id="hud" class="hidden">
   <div id="dmgVin"></div>
-  <canvas id="minimap" width="160" height="160"></canvas>
-  <div id="scorebar"><span id="scoreBlue">0</span><div><div id="timer">10:00</div><div id="goal">PRIMEIRO A 20</div></div><span id="scoreRed">0</span></div>
+  <div id="minimapWrap"><canvas id="minimap" width="180" height="180"></canvas><div id="mapLabel">🏡 Vila Verde</div></div>
+  <div id="scorebar" class="hudPanel">
+    <div class="scoreTeam blue"><span>AZUL</span><strong id="scoreBlue">0</strong></div>
+    <div id="scoreMid"><div id="timer">10:00</div><div id="goal">PRIMEIRO A 20</div></div>
+    <div class="scoreTeam red"><strong id="scoreRed">0</strong><span>VERMELHO</span></div>
+  </div>
   <div id="feed"></div>
   <div id="cross"><div class="dot"></div></div><div id="adsSight"><div class="dot"></div></div><div id="hitmark"></div>
   <div id="centerMsg"></div>
-  <div id="hpWrap"><div id="hpLabel">❤️ VIDA</div><div id="hpBarBg"><div id="hpBar"></div></div><div id="stBarBg"><div id="stBar"></div></div></div>
-  <div id="ammo"><div id="weaponName">RIFLE VEX-1</div><div id="ammoNum">30 <small>/ ∞</small></div></div>
+  <div id="hpWrap" class="hudPanel">
+    <div class="hudRow"><div id="hpLabel">❤️ VIDA</div><div id="postureLabel">EM PÉ</div><div id="hpNum">200 <small>/ 200</small></div></div>
+    <div id="hpBarBg"><div id="hpBar"></div></div>
+    <div id="stRow"><div id="stLabel">⚡ FÔLEGO</div><div id="stBarBg"><div id="stBar"></div></div><div id="stNum">100%</div></div>
+  </div>
+  <div id="ammo" class="hudPanel"><div id="weaponName">RIFLE VEX-1</div><div id="ammoNum">30 <small>/ ∞</small></div><div id="ammoState">PRONTO</div></div>
 </div>
 
 <div id="controls" class="hidden">
@@ -360,6 +401,8 @@
   <div class="ctl roundBtn" id="btnSprint">🏃<br>CORRER</div>
   <div class="ctl roundBtn" id="btnWeapon">🔫<br>RIFLE</div>
   <div class="ctl roundBtn" id="btnGrenade">💣<br>GRANADA ×2</div>
+  <div class="ctl roundBtn" id="btnCrouch">🧎<br>AGACHAR</div>
+  <div class="ctl roundBtn" id="btnProne">🛌<br>DEITAR</div>
   <div class="ctl roundBtn" id="btnPause">⏸</div>
 </div>
 
@@ -431,11 +474,15 @@ const sfx={
 const MAP=56; // metade do mapa
 let renderer,scene,camera,clock;
 /*__MAP_LOGIC_START__*/
-/* Mapa v2.0: casas que da pra entrar (porta, interior), algumas de dois
-   andares com laje acessivel por rampas internas, barreiras e muros.
-   Simetrico pros dois times. Mesma funcao no cliente e no servidor:
-   caixas {x,z,w,d,h,y0,kind} (h=topo, y0=base) e rampas {x,z,w,d,axis,dir,h0,h1}. */
-function buildMapData(){
+/* Mapas v2.4: Vila Verde (v2.0) e Deserto Dourado (novo), layouts e
+   visuais diferentes, casas que da pra entrar, algumas de dois andares
+   com laje por rampas, barreiras/muros e respawns proprios. Simetricos
+   pros dois times. Mesma funcao no cliente e no servidor:
+   caixas {x,z,w,d,h,y0,kind} (h=topo, y0=base), rampas e respawns. */
+const MAP_LIST=[{id:'vila',name:'🏡 Vila Verde'},{id:'deserto',name:'🏜️ Deserto Dourado'}];
+function mapInfo(id){ return MAP_LIST.find(m=>m.id===id)||MAP_LIST[0]; }
+function buildMapData(mapId){
+  const info=mapInfo(mapId), desert=info.id==='deserto';
   const boxes=[],ramps=[];
   const B=(x,z,w,d,h,y0,kind,color)=>boxes.push({x,z,w,d,h,y0:y0||0,kind:kind||'wall',color:color||0});
   const R=(x,z,w,d,axis,dir,h0,h1)=>ramps.push({x,z,w,d,axis,dir,h0,h1});
@@ -443,7 +490,8 @@ function buildMapData(){
   B(0,-57,116,2,5,0,'border');B(0,57,116,2,5,0,'border');
   B(-57,0,2,116,5,0,'border');B(57,0,2,116,5,0,'border');
   // casa: porta virada pro centro do mapa, janelas nas laterais, interior livre
-  function house(cx,cz,twoStory,color){
+  function house(cx,cz,twoStory,color,pal){
+    pal=pal||{roof:0x5f6670,platform:0x8a8f98,floor:0x9a7b5a,crate:0x8a6a4a};
     const sx=cx<0?-1:1,sz=cz<0?-1:1,W=12,D=9,T=.5;
     const H=twoStory?6.4:3.4, frontZ=cz-sz*(D/2-T/2), backZ=cz+sz*(D/2-T/2);
     const doorX=cx-2.2*sx, doorW=1.9;
@@ -463,30 +511,31 @@ function buildMapData(){
     });
     if(!twoStory){
       // laje plana + rampa externa lateral pra subir no telhado
-      B(cx,cz,W+.4,D+.4,3.65,3.4,'roof',0x5f6670);
+      B(cx,cz,W+.4,D+.4,3.65,3.4,'roof',pal.roof);
       B(cx,frontZ,W+.4,T,4.35,3.65,'parapet',color);
       B(cx,backZ,W+.4,T,4.35,3.65,'parapet',color);
       B(cx-(W/2-T/2),cz,T,D,4.35,3.65,'parapet',color);
       const rx=cx+sx*(W/2+1.6);
       R(rx,cz,2.4,10,'z',sz,0,3.65); // sobe em direcao aos fundos ate a laje
-      B(rx,cz+sz*5.6,2.4,1.6,3.65,0,'platform',0x8a8f98);
+      B(rx,cz+sz*5.6,2.4,1.6,3.65,0,'platform',pal.platform);
       return;
     }
     // dois andares: piso superior na metade dos fundos, rampa interna ate ele,
     // segunda rampa ate a laje (abertura no teto sobre a rampa)
-    B(cx,cz+sz*2.1,W-1,4.4,3.25,3.0,'floor',0x9a7b5a);
+    B(cx,cz+sz*2.1,W-1,4.4,3.25,3.0,'floor',pal.floor);
     R(cx+3.6*sx,cz,2.2,7.6,'z',sz,0,3.25);            // terreo -> 2o andar
     R(cx-3.6*sx,cz,2.2,7.6,'z',-sz,3.25,6.55);        // 2o andar -> laje
-    B(cx+2.6*sx,cz,6.6,D+.4,6.8,6.55,'roof',0x5f6670); // laje (lado sem abertura)
-    B(cx-4.9*sx,cz+sz*2.6,2.6,4.2,6.8,6.55,'roof',0x5f6670);
+    B(cx+2.6*sx,cz,6.6,D+.4,6.8,6.55,'roof',pal.roof); // laje (lado sem abertura)
+    B(cx-4.9*sx,cz+sz*2.6,2.6,4.2,6.8,6.55,'roof',pal.roof);
     // mureta da laje com abertura onde a rampa chega
     B(cx,frontZ,W+.4,T,7.5,6.8,'parapet',color);
     B(cx,backZ,W+.4,T,7.5,6.8,'parapet',color);
     B(cx+sx*(W/2-T/2),cz,T,D,7.5,6.8,'parapet',color);
     B(cx-sx*(W/2-T/2),cz+sz*2.4,T,4.4,7.5,6.8,'parapet',color);
     // movel simples dentro (mesa/balcao de cobertura)
-    B(cx+1.5*sx,cz+sz*2.6,2.6,1.1,1.05,0,'crate',0x8a6a4a);
+    B(cx+1.5*sx,cz+sz*2.6,2.6,1.1,1.05,0,'crate',pal.crate);
   }
+  if(!desert){
   house(-20,-20,true,0xb08968); house(20,20,true,0xb08968);   // diagonal: dois andares + laje
   house(20,-20,false,0xa8836a); house(-20,20,false,0xa8836a); // diagonal: um andar + laje por rampa
   // casa central de um andar, duas portas (frente e fundos), laje por rampa
@@ -525,7 +574,54 @@ function buildMapData(){
   spots.forEach(s=>B(s[0],s[1],s[2],s[3],s[4],0,s[4]>=5?'building':'crate',s[4]>=5?0x7f8c99:0xd9a441));
   [[-46,-14],[46,14],[-46,26],[46,-26],[-16,-46],[16,46]].forEach(p=>
     B(p[0],p[1],1,1,3,0,'tree',0x6b4a2b));
-  return {boxes,ramps};
+  return {id:info.id,name:info.name,boxes,ramps,respawns:[[0,48],[0,-48],[48,0],[-48,0],
+    [44,44],[-44,-44],[44,-44],[-44,44],[-30,44],[30,-44],[30,44],[-30,-44],
+    [44,20],[-44,-20],[-44,20],[44,-20],[0,24],[0,-24],[24,0],[-24,0]]};
+  }
+  // ===== Deserto Dourado: casas de adobe, bazar central, ruinas e cactos =====
+  const pal={roof:0x9c4a2f,platform:0xc98d54,floor:0xb98a5e,crate:0x8a5a34};
+  house(-25,-18,true,0xd9a066,pal); house(25,18,true,0xd9a066,pal); // dois andares + laje
+  house(25,-25,false,0xe0b078,pal); house(-25,25,false,0xe0b078,pal); // um andar + laje por rampa
+  // bazar central: entradas nos 4 lados, barracas dentro, telhado com claraboia
+  (function(){
+    const color=0xdca96f,T=.5,H=3.2;
+    [-1,1].forEach(sz=>{
+      const z=sz*6;
+      B(-5.6,z,6.8,T,H,0,'wall',color); B(5.6,z,6.8,T,H,0,'wall',color);
+      B(0,z,4.4,T,H,2.45,'wall',color); // verga sobre a entrada
+    });
+    [-1,1].forEach(sx=>{
+      const x=sx*9;
+      B(x,-4,T,4,H,0,'wall',color); B(x,4,T,4,H,0,'wall',color);
+      B(x,0,T,4,H,2.45,'wall',color);
+    });
+    // telhado em faixas terracota/turquesa dos dois lados (centro aberto)
+    [-1,1].forEach(sz=>{
+      [-6,0,6].forEach((x,i)=>B(x,sz*3.8,6.1,4.8,3.55,3.3,'roof',i===1?0x2a9d8f:0x9c4a2f));
+    });
+    R(6,10.5,2.4,10,'z',-1,0,3.55); B(6,5.2,2.4,1.8,3.55,0,'platform',pal.platform);
+    R(-6,-10.5,2.4,10,'z',1,0,3.55); B(-6,-5.2,2.4,1.8,3.55,0,'platform',pal.platform);
+    [[-4,-2.5],[4,2.5],[4,-2.5],[-4,2.5]].forEach(p=>B(p[0],p[1],3,1.2,1.1,0,'crate',0x8a5a34));
+    B(0,0,3,3,1.2,0,'crate',0x2a9d8f); // fonte central de cobertura
+  })();
+  // torres, ruinas, muros de adobe e caixas (simetria de 180 graus = justo)
+  const dspots=[
+    [-42,0,8,16,6],[42,0,8,16,6],[0,-40,14,7,5.5],[0,40,14,7,5.5],
+    [-42,-42,8,8,4.5],[42,42,8,8,4.5],[42,-42,8,8,4.5],[-42,42,8,8,4.5],
+    [-14,-36,12,1.4,2.6],[14,36,12,1.4,2.6],[14,-36,12,1.4,2.6],[-14,36,12,1.4,2.6],
+    [-38,18,1.4,12,2.6],[38,-18,1.4,12,2.6],[38,18,1.4,12,2.6],[-38,-18,1.4,12,2.6],
+    [-12,-12,4.5,4.5,2.4],[12,12,4.5,4.5,2.4],[12,-12,4.5,4.5,2.4],[-12,12,4.5,4.5,2.4],
+    [-30,-2,7,1.4,2.2],[30,2,7,1.4,2.2],[-30,10,1.4,7,2.2],[30,-10,1.4,7,2.2],
+    [-6,-24,5,5,2.8],[6,24,5,5,2.8],[6,-24,5,5,2.8],[-6,24,5,5,2.8],
+    [-46,28,6,1.2,2.2],[46,-28,6,1.2,2.2],[46,28,6,1.2,2.2],[-46,-28,6,1.2,2.2]
+  ];
+  dspots.forEach(sp=>B(sp[0],sp[1],sp[2],sp[3],sp[4],0,sp[4]>=4.5?'building':'crate',
+    sp[4]>=4.5?0xc98d54:0xe0b078));
+  [[-48,-18],[48,18],[48,-18],[-48,18],[-18,-48],[18,48],[18,-48],[-18,48],
+   [-34,36],[34,-36],[34,36],[-34,-36]].forEach(p=>B(p[0],p[1],1,1,3.2,0,'cactus',0x2e7d4f));
+  return {id:info.id,name:info.name,boxes,ramps,respawns:[[0,50],[0,-50],[50,0],[-50,0],
+    [48,48],[-48,-48],[48,-48],[-48,48],[-34,44],[34,-44],[34,44],[-34,-44],
+    [44,12],[-44,-12],[-44,12],[44,-12],[0,28],[0,-28],[28,0],[-28,0]]};
 }
 function groundHeightAt(data,x,z,curY){ // chao sob o jogador: laje/piso/rampa ou 0
   let g=0;
@@ -561,13 +657,20 @@ function collideBoxes(data,pos,r){ // empurra pra fora das paredes (sem atravess
 }
 /*__MAP_LOGIC_END__*/
 
-const MAP_DATA=buildMapData();
-const colliders=MAP_DATA.boxes.map(b=>({minX:b.x-b.w/2,maxX:b.x+b.w/2,minZ:b.z-b.d/2,maxZ:b.z+b.d/2,h:b.h,y0:b.y0||0}));
-function box(x,z,w,d,h,color,y){
-  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color}));
-  m.position.set(x,(y||0)+h/2,z); scene.add(m);
-  colliders.push({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2,h:(y||0)+h});
-  return m;
+let currentMapId='vila',currentMapName=mapInfo(currentMapId).name;
+let MAP_DATA=buildMapData(currentMapId);
+let colliders=MAP_DATA.boxes.map(b=>({minX:b.x-b.w/2,maxX:b.x+b.w/2,minZ:b.z-b.d/2,maxZ:b.z+b.d/2,h:b.h,y0:b.y0||0}));
+let mapGroup=null,hemiLight=null,sunLight=null;
+function setMap(mapId,mapName){ // servidor escolhe; cliente troca visual + colisores juntos
+  const info=mapInfo(mapId);
+  currentMapName=mapName||info.name;
+  const label=$('lobbyMap'); if(label)label.textContent='🗺️ Mapa: '+currentMapName;
+  const hudMap=$('mapLabel'); if(hudMap)hudMap.textContent=currentMapName;
+  if(info.id===currentMapId&&MAP_DATA.id===info.id)return;
+  currentMapId=info.id;
+  MAP_DATA=buildMapData(currentMapId);
+  colliders=MAP_DATA.boxes.map(b=>({minX:b.x-b.w/2,maxX:b.x+b.w/2,minZ:b.z-b.d/2,maxZ:b.z+b.d/2,h:b.h,y0:b.y0||0}));
+  if(scene)buildMapVisual();
 }
 function buildScene(){
   renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
@@ -575,76 +678,102 @@ function buildScene(){
   renderer.setSize(innerWidth,innerHeight);
   $('game').appendChild(renderer.domElement);
   scene=new THREE.Scene();
-  scene.background=new THREE.Color(0x87b5d9);
-  scene.fog=new THREE.Fog(0x87b5d9,55,120);
   camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,220);
   clock=new THREE.Clock();
-  scene.add(new THREE.HemisphereLight(0xdff2ff,0x5a6b4a,.95));
-  const sun=new THREE.DirectionalLight(0xfff2d9,.85); sun.position.set(40,60,25); scene.add(sun);
-  // chão: faixas de grama em dois tons bem próximos (visual limpo, sem pesar)
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(MAP*2+30,MAP*2+30),new THREE.MeshLambertMaterial({color:0x7d9b5e}));
-  ground.rotation.x=-Math.PI/2; scene.add(ground);
+  hemiLight=new THREE.HemisphereLight(0xdff2ff,0x5a6b4a,.95); scene.add(hemiLight);
+  sunLight=new THREE.DirectionalLight(0xfff2d9,.85); sunLight.position.set(40,60,25); scene.add(sunLight);
+  buildMapVisual();
+  addEventListener('resize',refreshViewport);
+  addEventListener('orientationchange',()=>{refreshViewport();setTimeout(refreshViewport,60);setTimeout(refreshViewport,350);});
+}
+function buildMapVisual(){
+  const desert=currentMapId==='deserto';
+  if(mapGroup){
+    scene.remove(mapGroup);
+    mapGroup.traverse(o=>{ if(o.geometry)o.geometry.dispose(); if(o.material)o.material.dispose(); });
+  }
+  mapGroup=new THREE.Group(); scene.add(mapGroup);
+  scene.background=new THREE.Color(desert?0xa8c8e8:0x87b5d9);
+  scene.fog=new THREE.Fog(desert?0xe8c890:0x87b5d9,55,120);
+  if(hemiLight){ hemiLight.color.set(desert?0xfff0d0:0xdff2ff); hemiLight.groundColor.set(desert?0xb98a5e:0x5a6b4a); }
+  if(sunLight){ sunLight.color.set(desert?0xffe0b0:0xfff2d9); sunLight.intensity=desert?.95:.85; }
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(MAP*2+30,MAP*2+30),
+    new THREE.MeshLambertMaterial({color:desert?0xd9b36c:0x7d9b5e}));
+  ground.rotation.x=-Math.PI/2; mapGroup.add(ground);
   const flat=(x,z,w,d,color,y)=>{
     const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshLambertMaterial({color}));
-    m.rotation.x=-Math.PI/2; m.position.set(x,y===undefined?.025:y,z); scene.add(m); return m;
+    m.rotation.x=-Math.PI/2; m.position.set(x,y===undefined?.025:y,z); mapGroup.add(m); return m;
   };
   const decor=(x,y,z,w,h,d,color)=>{
     const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color}));
-    m.position.set(x,y,z); scene.add(m); return m;
+    m.position.set(x,y,z); mapGroup.add(m); return m;
   };
-  for(let i=0;i<8;i++) flat(-49+i*14,0,14,MAP*2,i%2?0x74945a:0x819f61,.006);
-  const road=new THREE.Mesh(new THREE.PlaneGeometry(12,MAP*2),new THREE.MeshLambertMaterial({color:0x565d66}));
-  road.rotation.x=-Math.PI/2; road.position.y=.02; scene.add(road);
-  const road2=new THREE.Mesh(new THREE.PlaneGeometry(MAP*2,12),new THREE.MeshLambertMaterial({color:0x5d646e}));
-  road2.rotation.x=-Math.PI/2; road2.position.y=.015; scene.add(road2);
-  // bordas e faixas centrais das ruas (só desenho no chão, sem colisor)
-  [-6.15,6.15].forEach(x=>flat(x,0,.32,MAP*2,0xd8dde2,.026));
-  [-6.15,6.15].forEach(z=>flat(0,z,MAP*2,.32,0xd8dde2,.024));
+  // faixas do chão: grama na vila, areia em dois tons no deserto
+  for(let i=0;i<8;i++) flat(-49+i*14,0,14,MAP*2,
+    desert?(i%2?0xd2a95e:0xe3c078):(i%2?0x74945a:0x819f61),.006);
+  const roadC=desert?0xb98a5e:0x565d66, road2C=desert?0xc09668:0x5d646e;
+  const roadW=desert?9:12;
+  const road=new THREE.Mesh(new THREE.PlaneGeometry(roadW,MAP*2),new THREE.MeshLambertMaterial({color:roadC}));
+  road.rotation.x=-Math.PI/2; road.position.y=.02; mapGroup.add(road);
+  const road2=new THREE.Mesh(new THREE.PlaneGeometry(MAP*2,roadW),new THREE.MeshLambertMaterial({color:road2C}));
+  road2.rotation.x=-Math.PI/2; road2.position.y=.015; mapGroup.add(road2);
+  if(desert)flat(0,0,25,19,0xc9a06b,.022); // praça do bazar
+  const edge=desert?4.65:6.15, edgeC=desert?0x2a9d8f:0xd8dde2;
+  [-edge,edge].forEach(x=>flat(x,0,.32,MAP*2,edgeC,.026));
+  [-edge,edge].forEach(z=>flat(0,z,MAP*2,.32,edgeC,.024));
   for(let p=-52;p<=52;p+=8){
-    if(Math.abs(p)>8){ flat(0,p,.45,3.1,0xf2d16b,.03); flat(p,0,3.1,.45,0xf2d16b,.029); }
+    if(Math.abs(p)>8){ flat(0,p,.45,3.1,desert?0xfff3d6:0xf2d16b,.03); flat(p,0,3.1,.45,desert?0xfff3d6:0xf2d16b,.029); }
   }
-  // muros da borda com uma capinha mais clara em cima
-  const wallC=0x8a8f98;
-  decor(0,5.16,-MAP-1,MAP*2+4.4,.32,2.4,0xa7adb6); decor(0,5.16,MAP+1,MAP*2+4.4,.32,2.4,0xa7adb6);
-  decor(-MAP-1,5.16,0,2.4,.32,MAP*2+4.4,0xa7adb6); decor(MAP+1,5.16,0,2.4,.32,MAP*2+4.4,0xa7adb6);
-  // casas (algumas de dois andares com laje), barreiras e muros do MAP_DATA
-  const kindColor={border:wallC,wall:0,bus:0};
+  const wallC=desert?0xb98a5e:0x8a8f98, capC=desert?0xe0b078:0xa7adb6;
+  decor(0,5.16,-MAP-1,MAP*2+4.4,.32,2.4,capC); decor(0,5.16,MAP+1,MAP*2+4.4,.32,2.4,capC);
+  decor(-MAP-1,5.16,0,2.4,.32,MAP*2+4.4,capC); decor(MAP+1,5.16,0,2.4,.32,MAP*2+4.4,capC);
+  // casas, bazar, barreiras e muros do mapa atual
   for(const b of MAP_DATA.boxes){
-    if(b.kind==='tree')continue; // arvore desenhada abaixo
+    if(b.kind==='tree'||b.kind==='cactus')continue; // desenhados abaixo
     const color=b.color||(b.kind==='border'?wallC:b.kind==='roof'?0x5f6670:b.kind==='floor'?0x9a7b5a:0x8a8f98);
     const m=new THREE.Mesh(new THREE.BoxGeometry(b.w,b.h-(b.y0||0),b.d),
       new THREE.MeshLambertMaterial({color}));
-    m.position.set(b.x,(b.y0||0)+(b.h-(b.y0||0))/2,b.z); scene.add(m);
-    if(b.kind==='wall'&&(b.y0||0)===0&&b.h>3) // faixa clara no topo da parede da casa
-      decor(b.x,b.h-.15,b.z,b.w+.06,.3,b.d+.06,0xd8c7ae);
+    m.position.set(b.x,(b.y0||0)+(b.h-(b.y0||0))/2,b.z); mapGroup.add(m);
+    if(b.kind==='wall'&&(b.y0||0)===0&&b.h>3)
+      decor(b.x,b.h-.15,b.z,b.w+.06,.3,b.d+.06,desert?0x2a9d8f:0xd8c7ae);
   }
-  for(const r of MAP_DATA.ramps){ // rampa inclinada ate a laje / andar de cima
+  for(const r of MAP_DATA.ramps){
     const len=Math.hypot(r.d,r.h1-r.h0);
     const m=new THREE.Mesh(new THREE.BoxGeometry(r.w,.28,len),
-      new THREE.MeshLambertMaterial({color:0x9aa3b1}));
+      new THREE.MeshLambertMaterial({color:desert?0xc98d54:0x9aa3b1}));
     m.position.set(r.x,(r.h0+r.h1)/2-.1,r.z);
     m.rotation.x=(r.dir>0?-1:1)*Math.atan2(r.h1-r.h0,r.d);
-    scene.add(m);
+    mapGroup.add(m);
   }
-  // Nascimento sem bloco azul/vermelho: mesma grama do mapa, só uma
-  // moldura fina e neutra no chão pra pessoa se orientar ao renascer.
   const spawnPad=z=>{
-    flat(0,z,26,10,0x7f9d63,.012);
+    flat(0,z,26,10,desert?0xcfa75f:0x7f9d63,.012);
     flat(0,z-5,26,.28,0xe8e4d8,.035); flat(0,z+5,26,.28,0xe8e4d8,.035);
     flat(-13,z,.28,10,0xe8e4d8,.035); flat(13,z,.28,10,0xe8e4d8,.035);
   };
   spawnPad(MAP-6); spawnPad(-MAP+6);
-  // árvores simples
-  [[-46,-14],[46,14],[-46,26],[46,-26],[-16,-46],[16,46]].forEach(p=>{
-    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.35,.45,2.4,6),new THREE.MeshLambertMaterial({color:0x6b4a2b}));
-    trunk.position.set(p[0],1.2,p[1]); scene.add(trunk);
-    const top=new THREE.Mesh(new THREE.ConeGeometry(2.1,4.4,7),new THREE.MeshLambertMaterial({color:0x3e7a3a}));
-    top.position.set(p[0],4.6,p[1]); scene.add(top);
-    const top2=new THREE.Mesh(new THREE.ConeGeometry(1.45,3.1,7),new THREE.MeshLambertMaterial({color:0x4c8a43}));
-    top2.position.set(p[0],6.35,p[1]); scene.add(top2);
-  });
-  addEventListener('resize',refreshViewport);
-  addEventListener('orientationchange',()=>{refreshViewport();setTimeout(refreshViewport,60);setTimeout(refreshViewport,350);});
+  // árvores da vila / cactos do deserto, nas posições com colisor do mapa
+  for(const b of MAP_DATA.boxes){
+    if(b.kind==='tree'){
+      const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.35,.45,2.4,6),new THREE.MeshLambertMaterial({color:0x6b4a2b}));
+      trunk.position.set(b.x,1.2,b.z); mapGroup.add(trunk);
+      const top=new THREE.Mesh(new THREE.ConeGeometry(2.1,4.4,7),new THREE.MeshLambertMaterial({color:0x3e7a3a}));
+      top.position.set(b.x,4.6,b.z); mapGroup.add(top);
+      const top2=new THREE.Mesh(new THREE.ConeGeometry(1.45,3.1,7),new THREE.MeshLambertMaterial({color:0x4c8a43}));
+      top2.position.set(b.x,6.35,b.z); mapGroup.add(top2);
+    }else if(b.kind==='cactus'){
+      const mat=new THREE.MeshLambertMaterial({color:0x2e7d4f});
+      const body=new THREE.Mesh(new THREE.CylinderGeometry(.42,.5,3.2,7),mat);
+      body.position.set(b.x,1.6,b.z); mapGroup.add(body);
+      const cap=new THREE.Mesh(new THREE.SphereGeometry(.42,7,5),mat);
+      cap.position.set(b.x,3.2,b.z); mapGroup.add(cap);
+      [-1,1].forEach(side=>{
+        const arm=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,1.15,6),mat);
+        arm.position.set(b.x+side*.62,2.05,b.z); mapGroup.add(arm);
+        const elbow=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.75,6),mat);
+        elbow.rotation.z=Math.PI/2; elbow.position.set(b.x+side*.38,1.55,b.z); mapGroup.add(elbow);
+      });
+    }
+  }
 }
 function collide(pos,r){
   pos.x=clamp(pos.x,-MAP+r,MAP-r); pos.z=clamp(pos.z,-MAP+r,MAP-r);
@@ -674,7 +803,7 @@ const SERVER=qs.get('server')||SERVER_URL;
    nova. Se a instalada for menor, mostra o aviso com botão ATUALIZAR.
    APP_VERSION é a versão DESTE aplicativo: trocar a cada nova versão. */
 /*__UPDATE_LOGIC_START__*/
-const APP_VERSION='2.3';
+const APP_VERSION='2.4';
 function cmpVersion(a,b){ // -1 se a<b, 0 se igual, 1 se a>b (ex.: '1.4' x '1.10')
   const pa=String(a).split('.'),pb=String(b).split('.');
   for(let i=0;i<Math.max(pa.length,pb.length);i++){
@@ -701,7 +830,7 @@ function showUpdateNotice(d){
   if(!d||!d.show)return;
   updateNoticeOpen=true;
   $('updateCard').classList.toggle('strong',!!d.strong);
-  $('updateTitle').textContent=d.strong?'⚠️ Atualização importante!':'🔄 Atualização nova disponível!';
+  $('updateTitle').textContent=d.strong?'⚠️ Nova versão disponível! Toque para atualizar':'🔄 Nova versão disponível! Toque para atualizar';
   $('updateText').textContent='Você está na v'+APP_VERSION+' e já saiu a v'+d.latest+'.';
   const warn=$('updateWarn');
   if(d.strong){ warn.textContent='Sua versão é antiga demais e pode parar de funcionar. Atualiza pra continuar jogando sem problema.';
@@ -720,8 +849,8 @@ function renderUpdateNotice(){ // decide o que aparece conforme a tela atual (ch
   if(phase==='menu'){ // menu: cartao completo (ou chip, se ja tocou em Depois nesta versao)
     if(updateNoticeOpen||!updateDismissed())showUpdateNotice(d);
     else { $('updateNotice').classList.add('hidden'); $('updateChip').classList.remove('hidden'); }
-  } else if(phase==='entry'){ // entrada: chip visivel sem cobrir o login; aviso forte mostra o cartao
-    if(updateNoticeOpen||(d.strong&&!updateDismissed()))showUpdateNotice(d);
+  } else if(phase==='entry'){ // entrada: cartao grande ao abrir; Depois deixa o chip grande
+    if(updateNoticeOpen||!updateDismissed())showUpdateNotice(d);
     else { $('updateNotice').classList.add('hidden'); $('updateChip').classList.remove('hidden'); }
   } else { // partida/busca/etc.: nao interrompe; fica pendente e aparece ao voltar
     updateNoticeOpen=false;
@@ -813,11 +942,24 @@ let scores={blue:0,red:0},timeLeft=600,goal=20; // partida de 10 minutos
 const me={x:0,y:0,z:MAP-8,vy:0,yaw:Math.PI,pitch:0,hp:200,alive:true,ammo:30,reloading:false,lastShot:0,regen:false};
 let firing=false,aiming=false,adsT=0,joy={x:0,y:0,id:null},lookId=null,lastLX=0,lastLY=0,keys={};
 let sprinting=false,stamina=100,exhausted=false,grenadeCount=2,knifeSwingAt=0;
+let posture='stand',eyeHCur=POSTURES.stand.eye; // postura atual + altura da camera suavizada
 /*__TOGGLE_LOGIC_START__*/
 /* Mira e correr sao LIGA/DESLIGA (v2.2): tocar ativa e fica, tocar de
    novo desativa; soltar o dedo nao desliga. Cansado desliga a corrida. */
 function nextToggle(on){ return !on; }
 /*__TOGGLE_LOGIC_END__*/
+/*__POSTURE_LOGIC_START__*/
+/* Posturas (v2.4): em pe / agachado / deitado. Mesma tabela no cliente e
+   no servidor: olho (camera e origem do tiro), alvo (cabeca/corpo) e
+   velocidade maxima andam juntos, entao agachar/deitar protege de verdade
+   atras de muro baixo e o servidor barra quem tentar correr deitado. */
+const POSTURES={
+  stand:{eye:1.62,headY:1.82,bodyY:1.00,headR:.42,bodyR:.72,speed:8.2,label:'EM PÉ'},
+  crouch:{eye:1.05,headY:1.18,bodyY:.68,headR:.38,bodyR:.58,speed:4.2,label:'AGACHADO'},
+  prone:{eye:.48,headY:.42,bodyY:.30,headR:.34,bodyR:.48,speed:1.6,label:'DEITADO'}};
+function sanitizePosture(p){ return POSTURES[p]?p:'stand'; }
+function postureInfo(p){ return POSTURES[sanitizePosture(p)]; }
+/*__POSTURE_LOGIC_END__*/
 const WEAPON_INFO={
   rifle:{label:'RIFLE VEX-1',btn:'🔫<br>RIFLE',mag:30,reloadMs:1300,fireMs:130,adsFov:46},
   sniper:{label:'SNIPER VEX-X',btn:'🎯<br>SNIPER',mag:5,reloadMs:2200,fireMs:950,adsFov:20},
@@ -832,6 +974,14 @@ function setWeapon(w){
   send({t:'weapon',weapon:w}); updateHUD();
 }
 function cycleWeapon(){ setWeapon(WEAPON_ORDER[(WEAPON_ORDER.indexOf(curWeapon)+1)%WEAPON_ORDER.length]); sfx.reload(); }
+function setPosture(next){ // liga/desliga: tocar de novo no mesmo botao levanta
+  posture=sanitizePosture(next);
+  if(posture!=='stand'&&sprinting){ sprinting=false; $('btnSprint').classList.remove('on'); }
+  $('btnCrouch').classList.toggle('on',posture==='crouch');
+  $('btnProne').classList.toggle('on',posture==='prone');
+  $('postureLabel').textContent=postureInfo(posture).label;
+}
+function togglePosture(next){ setPosture(posture===next?'stand':next); sfx.hit(); }
 const HIP_FOV=72; // zoom da mira depende da arma (sniper aproxima muito)
 /* Aparencia do personagem (listas fechadas; servidor valida igual) */
 const HAIR_STYLES=['Curto','Raspado','Moicano','Longo','Rabo de cavalo','Coque'];
@@ -893,13 +1043,12 @@ function flushAuthWaiters(){ const w=authWaiters; authWaiters=[]; w.forEach(f=>f
 let gun,muzzle,lastSnapSend=0,respawnAt=0,previewMesh=null,previewStage=null,menuMesh=null,menuStage=null,menuLookKey='';
 
 /*__CHARACTER_START__*/
-/* Personagem esportivo colorido (v2.2, opcao 3 escolhida pelo usuario),
-   recriado com formas leves a partir da referencia (sem usar a imagem
-   como textura): bone preto pra tras com aba laranja, jaqueta viva
-   laranja/verde-limao/roxo aberta com camiseta branca e dog tag, cargo
-   preta jogger com bolso roxo e faixa lima, tenis chunky colorido.
-   Feminino no mesmo estilo esportivo, silhueta e cabelos proprios.
-   Leve pro Galaxy A16: poucos segmentos, geometrias/materiais reutilizados. */
+/* Personagem esportivo colorido (opcao 3), semi-realista estilizado
+   (v2.4): proporcoes humanas atleticas, rosto com tracos definidos,
+   roupa em camadas com sombreamento (tons claros/escuros da mesma cor),
+   cabelo com volume. Continua formas leves reutilizadas pro Galaxy A16:
+   nao e modelo profissional esculpido/texturizado, e o limite honesto
+   desta rota sem pesar nem baixar arquivo 3D externo. */
 /* Orientacao do personagem (v2.2): o modelo e construido de frente pra
    -Z (rosto/oculos, biqueira da bota e cano da arma em z negativo), a
    MESMA convencao da camera (yaw=0 olha pra -Z). Logo rotation.y do
@@ -911,10 +1060,10 @@ const JACKET_PALETTES=[ // [principal, painel, painel2] por cor da criacao
   [0xff6a00,0xa3e635,0x7c3aed],[0x2563eb,0x22d3ee,0xff6a00],
   [0x84cc16,0x7c3aed,0x111318],[0xec4899,0x7c3aed,0x22d3ee],
   [0xdc2626,0xff6a00,0x111318],[0x7c3aed,0xa3e635,0xff6a00]];
-function characterProportions(fem){
+function characterProportions(fem){ // humano atletico: ombro largo, cintura fina, cabeca menor
   return fem
-    ? {shoulder:.335,hip:.17,chest:.29,waist:.20,arm:.078,leg:.105,head:.255}
-    : {shoulder:.40,hip:.15,chest:.335,waist:.235,arm:.09,leg:.115,head:.265};
+    ? {shoulder:.35,hip:.175,chest:.295,waist:.185,arm:.075,leg:.10,head:.232}
+    : {shoulder:.42,hip:.16,chest:.34,waist:.21,arm:.085,leg:.11,head:.24};
 }
 function walkPose(phase,move){ // move: 0 parado .. 1 correndo
   const m=Math.max(0,Math.min(1,move||0)), s=Math.sin(phase), c=Math.cos(phase);
@@ -928,10 +1077,11 @@ function walkPose(phase,move){ // move: 0 parado .. 1 correndo
   };
 }
 const _matCache={},_geoCache={};
-function charMat(color){
-  if(_matCache[color])return _matCache[color];
-  const c=new THREE.Color(color);
-  return _matCache[color]=new THREE.MeshLambertMaterial({color,emissive:c.clone().multiplyScalar(.14)});
+function charMat(color,shade){ // shade<1 sombra, >1 luz: sombreamento rico sem textura
+  const key=color+'/'+(shade||1);
+  if(_matCache[key])return _matCache[key];
+  const c=new THREE.Color(color).multiplyScalar(shade||1);
+  return _matCache[key]=new THREE.MeshLambertMaterial({color:c,emissive:c.clone().multiplyScalar(.055)});
 }
 function charGeo(key,make){ return _geoCache[key]||(_geoCache[key]=make()); }
 function makePlayerMesh(team,name,look){
@@ -942,19 +1092,22 @@ function makePlayerMesh(team,name,look){
   const fem=look.g==='f', P=characterProportions(fem);
   const pal=JACKET_PALETTES[look.outfit]||JACKET_PALETTES[0];
   const top=charMat(pal[0]);                    // jaqueta esportiva viva (cor da criacao)
+  const topDark=charMat(pal[0],.62), topLight=charMat(pal[0],1.22); // sombra/luz da jaqueta
   const panel=charMat(pal[1]), panel2=charMat(pal[2]); // paineis coloridos da jaqueta
-  const tee=charMat(0xf5f6f8);                  // camiseta branca por baixo
-  const cargo=charMat(0x17181d), cargoDark=charMat(0x23242b); // cargo preta jogger
+  const tee=charMat(0xf5f6f8), teeShade=charMat(0xd8dde6); // camiseta branca + sombra
+  const cargo=charMat(0x1b1c22), cargoDark=charMat(0x2a2b33), cargoLight=charMat(0x34363f);
   const black=charMat(0x101216), acc=charMat(accent);
-  const skin=charMat(SKIN_TONES[look.skin]??0xe0aa7e);
-  const hairMat=charMat(HAIR_COLORS[look.hairColor]??0x17181c);
+  const skinTone=SKIN_TONES[look.skin]??0xe0aa7e;
+  const skin=charMat(skinTone), skinShade=charMat(skinTone,.82), skinLight=charMat(skinTone,1.1);
+  const hairTone=HAIR_COLORS[look.hairColor]??0x17181c;
+  const hairMat=charMat(hairTone), hairLight=charMat(hairTone,1.45); // volume do cabelo
   const lens=charMat(0x0a1420), silver=charMat(0xc9ced6), gold=charMat(0xd9a441);
   const lip=charMat(0xb84a5e);
-  const SPH=charGeo('sph',()=>new THREE.SphereGeometry(1,12,9));
-  const CAP=charGeo('cap',()=>new THREE.CapsuleGeometry(1,1,3,9));
-  const CYL=charGeo('cyl',()=>new THREE.CylinderGeometry(1,1,1,10));
-  const CONE=charGeo('cone',()=>new THREE.ConeGeometry(1,1,8));
-  const TOR=charGeo('tor',()=>new THREE.TorusGeometry(1,.05,7,20));
+  const SPH=charGeo('sph',()=>new THREE.SphereGeometry(1,18,13));
+  const CAP=charGeo('cap',()=>new THREE.CapsuleGeometry(1,1,4,12));
+  const CYL=charGeo('cyl',()=>new THREE.CylinderGeometry(1,1,1,14));
+  const CONE=charGeo('cone',()=>new THREE.ConeGeometry(1,1,12));
+  const TOR=charGeo('tor',()=>new THREE.TorusGeometry(1,.05,8,24));
   function add(parent,geo,mat,x,y,z,sx,sy,sz,rx,ry,rz){
     const m=new THREE.Mesh(geo,mat); m.position.set(x,y,z);
     m.scale.set(sx,sy,sz); if(rx)m.rotation.x=rx; if(ry)m.rotation.y=ry; if(rz)m.rotation.z=rz;
@@ -968,7 +1121,8 @@ function makePlayerMesh(team,name,look){
   function makeLeg(side){
     const hip=new THREE.Group(); hip.position.set(side*P.hip,1.10,0); g.add(hip);
     ball(hip,cargo,0,-.01,0,P.leg*1.14,1.0,.94);                    // quadril da cargo
-    limb(hip,cargo,0,-.27,0,P.leg*1.10,.58);                        // coxa larga jogger
+    limb(hip,cargo,0,-.27,0,P.leg*1.08,.58);                        // coxa jogger
+    ball(hip,cargoLight,0,-.25,-P.leg*.55,P.leg*.92,1.55,.62);      // musculo da coxa (luz)
     // bolso cargo lateral roxo com tampa (referencia)
     ball(hip,panel2,side*(P.leg+.05),-.36,.01,.088,1.30,.95);       // bolso cargo roxo
     ball(hip,cargoDark,side*(P.leg+.06),-.26,.01,.09,.55,1.0);      // tampa do bolso
@@ -976,15 +1130,15 @@ function makePlayerMesh(team,name,look){
     if(side<0)disc(hip,top,0,-.18,0,P.leg*1.16,.055);               // tira laranja na coxa
     const knee=new THREE.Group(); knee.position.y=-.54; hip.add(knee);
     ball(knee,cargo,0,0,0,P.leg*.98);                               // joelho da calca
-    limb(knee,cargo,0,-.23,0,P.leg*.90,.50);                        // canela jogger
+    limb(knee,cargo,0,-.23,0,P.leg*.88,.50);                        // canela jogger
+    ball(knee,cargoLight,0,-.16,P.leg*.5,P.leg*.8,1.35,.6);         // panturrilha
     disc(knee,cargoDark,0,-.43,0,P.leg*.82,.10);                    // barra elastica do jogger
     const shoe=new THREE.Group(); shoe.position.set(0,-.54,0); knee.add(shoe);
     ball(shoe,tee,0,.02,-.02,.088,.85,1.05);                        // tenis chunky branco
-    ball(shoe,tee,0,-.03,-.13,.098,.72,1.45);                       // cabedal volumoso
+    ball(shoe,teeShade,0,-.03,-.13,.098,.72,1.45);                  // cabedal com sombra
     ball(shoe,tee,0,-.085,-.11,.105,.42,1.62);                      // sola grossa branca
     ball(shoe,panel2,0,-.10,-.20,.085,.40,.85);                     // sola roxa na frente
     ball(shoe,top,side*.075,-.02,-.10,.055,.85,1.25);               // painel laranja lateral
-    limb(shoe,top,0,.055,-.13,.014,.20,.55);                        // cadarco laranja
     return {hip,knee};
   }
   const legL=makeLeg(-1), legR=makeLeg(1);
@@ -996,6 +1150,11 @@ function makePlayerMesh(team,name,look){
   ball(torso,top,0,.30,0,P.waist+.075,1.25,.86);                    // jaqueta volumosa
   ball(torso,top,0,.50,0,P.chest+.02,.95,.80);                      // ombros da jaqueta
   ball(torso,tee,0,.34,-P.chest*.52,P.chest*.52,1.45,.55);          // camiseta branca aberta
+  ball(torso,teeShade,-P.chest*.3,.42,-P.chest*.72,.11,1.05,.42);    // peitoral esquerdo (sombra)
+  ball(torso,teeShade,P.chest*.3,.42,-P.chest*.72,.11,1.05,.42);     // peitoral direito (sombra)
+  ball(torso,topDark,-P.chest*.58,.42,-P.chest*.62,.13,1.5,.5);      // lapela esquerda da jaqueta
+  ball(torso,topDark,P.chest*.58,.42,-P.chest*.62,.13,1.5,.5);       // lapela direita da jaqueta
+  disc(torso,topDark,0,.64,-.02,P.chest*.62,.13);                    // gola alta da jaqueta
   // paineis coloridos diagonais da jaqueta (limao/roxo da referencia)
   ball(torso,panel,-P.chest*.62,.34,-P.chest*.58,.16,1.35,.42);     // painel lima esquerdo
   ball(torso,panel2,P.chest*.64,.26,-P.chest*.55,.15,1.15,.42);     // painel roxo direito
@@ -1009,15 +1168,14 @@ function makePlayerMesh(team,name,look){
   limb(torso,tee,-.04,.30,P.chest*.92,.022,.28,.5,-.45);            // raio branco (parte 2)
   ball(torso,top,0,.66,P.chest*.55,.17,.75,.8);                     // capuz atras do pescoco
   // dog tag no peito
-  limb(torso,black,-.07,.56,-P.chest*.80,.009,.20,0,.42);           // corrente esq
-  limb(torso,black,.07,.56,-P.chest*.80,.009,.20,0,-.42);           // corrente dir
+  limb(torso,black,0,.55,-P.chest*.80,.009,.22);                    // corrente da dog tag
   disc(torso,silver,0,.44,-P.chest*.86,.035,.07,Math.PI/2);         // dog tag prateada
   ball(torso,acc,-P.chest*.82,.54,-P.chest*.55,.032,.8,.45);        // detalhe do time no peito
 
   /* ---------- bracos: manga da jaqueta, faixa branca, relogio ---------- */
   function makeArm(side){
     const sh=new THREE.Group(); sh.position.set(side*P.shoulder,.56,0); torso.add(sh);
-    ball(sh,top,side*.03,.02,0,.135,1.0,.98);                       // ombro da jaqueta
+    ball(sh,top,side*.03,.02,0,.145,1.05,.98);                      // deltoide/ombro da jaqueta
     limb(sh,top,0,-.17,0,P.arm*1.12,.42);                           // manga volumosa
     limb(sh,tee,side*P.arm*1.05,-.18,0,.02,.34);                    // faixa branca da manga
     disc(sh,top,0,-.35,0,P.arm*1.08,.08);                           // punho elastico
@@ -1025,6 +1183,7 @@ function makePlayerMesh(team,name,look){
     const el=new THREE.Group(); el.position.y=-.38; sh.add(el);
     ball(el,skin,0,0,0,P.arm*.88);                                  // cotovelo
     limb(el,skin,0,-.15,0,P.arm*.82,.36);                           // antebraco
+    ball(el,skinShade,0,-.1,-P.arm*.4,P.arm*.72,1.25,.65);         // musculo do antebraco
     if(side>0){ // relogio preto no pulso direito (referencia)
       add(el,TOR,black,0,-.27,0,P.arm*.88,P.arm*.88,1,Math.PI/2);
       disc(el,silver,0,-.27,-P.arm*.82,.036,.025,Math.PI/2);
@@ -1070,17 +1229,23 @@ function makePlayerMesh(team,name,look){
 
   /* ---------- cabeca: rosto jovem + bone pra tras ---------- */
   const head=new THREE.Group(); head.position.y=.72; torso.add(head);
-  disc(head,skin,0,-.05,0,.078,.18);                                // pescoco
-  ball(head,skin,0,.16,0,P.head,1.14,.96);                          // cabeca
-  ball(head,skin,0,-.03,-.045,P.head*.80,.84,.84);                  // mandibula/queixo
-  ball(head,skin,-P.head*.97,.15,0,.046,.85,.6);                    // orelha esq
-  ball(head,skin,P.head*.97,.15,0,.046,.85,.6);                     // orelha dir
-  ball(head,skin,0,.08,-P.head*.97,.036,.82,.68);                   // nariz
+  disc(head,skinShade,0,-.05,0,.075,.2);                            // pescoco com sombra
+  ball(head,skin,0,.17,.01,P.head,1.16,.94);                        // cranio
+  ball(head,skinLight,0,.13,-P.head*.55,P.head*.82,1.02,.72);       // rosto (luz frontal)
+  ball(head,skin,0,-.04,-.05,P.head*.76,.86,.82);                   // mandibula definida
+  ball(head,skinShade,-P.head*.62,.02,-P.head*.62,.075,.95,.6);      // macas do rosto (sombra)
+  ball(head,skinShade,P.head*.62,.02,-P.head*.62,.075,.95,.6);
+  ball(head,skin,0,-.13,-P.head*.72,.07,.72,.72);                   // queixo
+  ball(head,skinShade,0,.27,-P.head*.82,P.head*.72,.34,.42);        // arco da sobrancelha
+  ball(head,skin,-P.head*.95,.15,0,.044,.9,.58);                    // orelha esq
+  ball(head,skin,P.head*.95,.15,0,.044,.9,.58);                     // orelha dir
+  limb(head,skinLight,0,.14,-P.head*.98,.026,.16,.35);              // ponte do nariz
+  ball(head,skin,0,.055,-P.head*1.02,.04,.78,.72);                  // ponta do nariz
   const iris=charMat(0x3a2415);
   [-1,1].forEach(sd=>{ // olhos vivos (olhos visiveis no estilo esportivo)
-    ball(head,tee,sd*.098,.205,-P.head*.90,.052,.95,.42);           // branco do olho
-    ball(head,iris,sd*.098,.205,-P.head*.99,.028,1.05,.35);         // iris/pupila
-    limb(head,hairMat,sd*.098,.295,-P.head*.88,.014,.105,0,sd*.16);  // sobrancelha
+    ball(head,tee,sd*.09,.205,-P.head*.92,.047,.92,.4);             // branco do olho
+    ball(head,iris,sd*.09,.205,-P.head*1.0,.026,1.05,.35);          // iris/pupila
+    limb(head,hairMat,sd*.09,.29,-P.head*.9,.016,.11,0,sd*.18);      // sobrancelha definida
     if(fem){ limb(head,black,sd*.145,.245,-P.head*.88,.008,.07,0,sd*.7); // cilios
       }
   });
@@ -1089,14 +1254,16 @@ function makePlayerMesh(team,name,look){
 
   /* ---------- cabelo + bone preto pra tras (aba laranja atras) ---------- */
   const hs=look.hair|0, hr=P.head;
-  const sides=()=>{ // laterais do cabelo saindo do bone
-    ball(head,hairMat,-hr*.96,.26,.04,.07,1.35,.95);
-    ball(head,hairMat,hr*.96,.26,.04,.07,1.35,.95);
+  const sides=()=>{ // laterais com volume saindo do bone + costeletas
+    ball(head,hairMat,-hr*.98,.24,.05,.082,1.5,1.0);
+    ball(head,hairMat,hr*.98,.24,.05,.082,1.5,1.0);
   };
-  const fringe=()=>{ // franja cacheada na testa, embaixo da tira do bone
-    ball(head,hairMat,-.13,.36,-hr*.78,.062,.9,.8);
-    ball(head,hairMat,-.04,.39,-hr*.84,.068,.95,.8);
-    ball(head,hairMat,.06,.38,-hr*.82,.064,.9,.8);
+  const fringe=()=>{ // franja cacheada com volume, embaixo da tira do bone
+    ball(head,hairMat,-.14,.35,-hr*.78,.066,.95,.85);
+    ball(head,hairLight,-.07,.4,-hr*.86,.062,.95,.85);
+    ball(head,hairMat,0,.42,-hr*.88,.07,1.0,.85);
+    ball(head,hairLight,.08,.4,-hr*.85,.062,.95,.85);
+    ball(head,hairMat,.15,.35,-hr*.76,.064,.92,.82);
   };
   const spike=(x,y,z,r,rx,rz)=>add(head,CONE,hairMat,x,y,z,r,r*3.1,r*.95,rx||-.3,0,rz||0);
   if(hs===1){ // raspado: laterais curtas, franja minima
@@ -1142,10 +1309,11 @@ function makePlayerMesh(team,name,look){
   const plate=namePlateLayout(9,72);
   sp.scale.set(plate.w,plate.h,1); sp.position.y=2.58; sp.renderOrder=5; g.add(sp);
   g.userData.nameSprite=sp;
-  g.userData.rig={torso,head,armL,armR,legL,legR,rifle,baseTorsoY:1.12,weapons:{rifle,sniper,knife},
+  g.userData.rig={torso,head,armL,armR,legL,legR,rifle,baseTorsoY:1.12,baseHipY:1.10,plate:sp,weapons:{rifle,sniper,knife},
     baseArmL:armL.sh.rotation.x,baseArmR:armR.sh.rotation.x,
     baseElL:armL.el.rotation.x,baseElR:armR.el.rotation.x};
   g.userData.animPhase=Math.random()*6.28;
+  g.scale.setScalar(.94); // altura humana atletico, alvo continua o do servidor
   scene.add(g); return g;
 }
 function setMeshWeapon(mesh,w){ // outros jogadores veem a arma trocando na mao
@@ -1153,23 +1321,34 @@ function setMeshWeapon(mesh,w){ // outros jogadores veem a arma trocando na mao
   for(const k of ['rifle','sniper','knife'])rig.weapons[k].visible=(k===w);
   mesh.userData.weapon=w;
 }
-function animatePlayerMesh(mesh,speed,dt,airborne){
+function animatePlayerMesh(mesh,speed,dt,airborne,postureName){
   const rig=mesh&&mesh.userData.rig; if(!rig)return;
   const move=Math.max(0,Math.min(1,(speed||0)/7));
   mesh.userData.animPhase=(mesh.userData.animPhase||0)+dt*(2.2+move*8.5);
   const pose=walkPose(mesh.userData.animPhase,airborne?0:move);
-  rig.legL.hip.rotation.x=airborne?.55:pose.legL;
-  rig.legR.hip.rotation.x=airborne?-.3:pose.legR;
-  rig.legL.knee.rotation.x=airborne?-.95:-pose.shinL;
-  rig.legR.knee.rotation.x=airborne?-.55:-pose.shinR;
-  rig.armL.sh.rotation.x=rig.baseArmL+pose.armSway;
-  rig.armR.sh.rotation.x=rig.baseArmR-pose.armSway*.7;
-  rig.armL.el.rotation.x=rig.baseElL+pose.elbowPump;
-  rig.armR.el.rotation.x=rig.baseElR+pose.elbowPump*.6;
-  rig.torso.rotation.x=pose.torsoLean;
-  rig.torso.rotation.y=pose.torsoTwist;
-  rig.torso.position.y=(rig.baseTorsoY||1.12)+pose.bob+pose.breathe;
-  rig.head.rotation.y=Math.sin(mesh.userData.animPhase*.32)*.08*(1-move);
+  // mistura suave em pe -> agachado -> deitado (sem pulo seco de pose)
+  const target=sanitizePosture(postureName);
+  const k=dt>0?Math.min(1,dt*9):1;
+  const u=mesh.userData;
+  u.crouchAmt=(u.crouchAmt||0)+(((target==='crouch')?1:0)-(u.crouchAmt||0))*k;
+  u.proneAmt=(u.proneAmt||0)+(((target==='prone')?1:0)-(u.proneAmt||0))*k;
+  const cr=u.crouchAmt, pr=u.proneAmt, down=Math.max(cr,pr);
+  const mix=(stand,crouch,prone)=>stand*(1-down)+crouch*cr+prone*pr;
+  rig.legL.hip.rotation.x=mix(airborne?.55:pose.legL,.9,-1.45);
+  rig.legR.hip.rotation.x=mix(airborne?-.3:pose.legR,1.25,-1.38);
+  rig.legL.knee.rotation.x=mix(airborne?-.95:-pose.shinL,-1.5,.18);
+  rig.legR.knee.rotation.x=mix(airborne?-.55:-pose.shinR,-1.15,.10);
+  rig.legL.hip.position.y=rig.legR.hip.position.y=mix(rig.baseHipY,.66,.32);
+  rig.armL.sh.rotation.x=mix(rig.baseArmL+pose.armSway,rig.baseArmL+.3,1.35);
+  rig.armR.sh.rotation.x=mix(rig.baseArmR-pose.armSway*.7,rig.baseArmR+.25,1.42);
+  rig.armL.el.rotation.x=mix(rig.baseElL+pose.elbowPump,rig.baseElL+.25,.35);
+  rig.armR.el.rotation.x=mix(rig.baseElR+pose.elbowPump*.6,rig.baseElR+.2,.3);
+  rig.torso.rotation.x=mix(pose.torsoLean,-.38,-1.22); // deitado: tronco horizontal, cabeca pra frente
+  rig.torso.rotation.y=pose.torsoTwist*(1-down);
+  rig.torso.position.y=mix((rig.baseTorsoY||1.12)+pose.bob+pose.breathe,.72,.38);
+  rig.head.rotation.x=mix(0,.3,1.02); // olha pra frente mesmo deitado
+  rig.head.rotation.y=Math.sin(mesh.userData.animPhase*.32)*.08*(1-move)*(1-down);
+  if(rig.plate)rig.plate.position.y=mix(2.58,1.78,1.0); // placa acompanha a altura do corpo
 }
 /*__CHARACTER_END__*/
 
@@ -1416,45 +1595,46 @@ function onMsg(m){
   }
   else if(m.t==='queue'){ if(phase==='searching')renderSearch(m); }
   else if(m.t==='queueCancelled'){ if(phase==='searching')showMenu(); }
-  else if(m.t==='found'){ myId=m.you; roomCode=m.code; isHost=false; matchmaking=true; roomMode=m.mode||selMode;
+  else if(m.t==='found'){ myId=m.you; roomCode=m.code; isHost=false; matchmaking=true; roomMode=m.mode||selMode; setMap(m.mapId,m.mapName);
     syncPlayers(m.players); showFound(m.countdown||3); sfx.kill(); if(navigator.vibrate)navigator.vibrate(120); }
-  else if(m.t==='room'){ myId=m.you; roomCode=m.code; isHost=m.host; matchmaking=false; roomMode=m.mode||'squad'; syncPlayers(m.players); showLobby(); }
-  else if(m.t==='lobby'){ syncPlayers(m.players); if(phase==='lobby')renderLobby(); }
+  else if(m.t==='room'){ myId=m.you; roomCode=m.code; isHost=m.host; matchmaking=false; roomMode=m.mode||'squad'; setMap(m.mapId,m.mapName); syncPlayers(m.players); showLobby(); }
+  else if(m.t==='lobby'){ if(m.mapId)setMap(m.mapId,m.mapName); syncPlayers(m.players); if(phase==='lobby'||phase==='found')renderLobby(); }
   else if(m.t==='err'){ setNetStatus('⚠ '+m.msg);
     if(phase==='lobby'||phase==='found')$('lobbyStatus').textContent='⚠ '+m.msg;
     if(phase==='found'&&/Procurando de novo/.test(m.msg))showSearching(); }
   else if(m.t==='begin'){
     clearInterval(countTimer); clearInterval(searchTimer);
-    goal=m.goal; scores=m.scores; timeLeft=m.timeLeft; syncPlayers(m.players);
+    goal=m.goal; scores=m.scores; timeLeft=m.timeLeft; setMap(m.mapId,m.mapName); syncPlayers(m.players);
     const mine=players.get(myId);
-    if(mine){ me.x=mine.x;me.y=0;me.z=mine.z;me.yaw=mine.team==='blue'?0:Math.PI;me.pitch=0;me.hp=200;me.alive=true;me.ammo=30;ammoByWeapon={rifle:30,sniper:5};grenadeCount=2;stamina=100;exhausted=false;setWeapon('rifle'); }
-    $('endStats').textContent=''; startMatchUI(); centerMsg('⚔ VALENDO!','#ffd23e'); sfx.win();
+    if(mine){ me.x=mine.x;me.y=0;me.z=mine.z;me.yaw=mine.team==='blue'?0:Math.PI;me.pitch=0;me.hp=200;me.alive=true;me.ammo=30;ammoByWeapon={rifle:30,sniper:5};grenadeCount=2;stamina=100;exhausted=false;setPosture('stand');eyeHCur=POSTURES.stand.eye;setWeapon('rifle'); }
+    $('endStats').textContent=''; startMatchUI(); centerMsg('🗺️ '+currentMapName+' — VALENDO!','#ffd23e'); sfx.win();
   }
   else if(m.t==='snap'){
+    if(m.mapId&&m.mapId!==currentMapId)setMap(m.mapId,m.mapName);
     scores=m.scores; timeLeft=m.timeLeft;
     for(const s of m.players){
       let p=players.get(s.id);
       if(!p){ // entrada tardia/desconhecido: cria na hora, nunca fica invisivel
         p={id:s.id,name:s.name||'Jogador',team:s.team||'red',look:s.look||null,
           x:s.x,y:s.y,z:s.z,yaw:s.yaw,tx:s.x,ty:s.y,tz:s.z,tyaw:s.yaw,
-          hp:s.hp,alive:s.alive,mesh:null};
+          hp:s.hp,alive:s.alive,posture:sanitizePosture(s.posture),mesh:null};
         players.set(s.id,p);
       }
-      if(s.name)p.name=s.name; if(s.team)p.team=s.team; if(s.look)p.look=s.look; if(s.weapon)p.weapon=s.weapon;
+      if(s.name)p.name=s.name; if(s.team)p.team=s.team; if(s.look)p.look=s.look; if(s.weapon)p.weapon=s.weapon; p.posture=sanitizePosture(s.posture);
       const wasAliveBefore=p.alive; // ANTES de sobrescrever (senao morte/respawn nunca dispara)
       p.hp=s.hp; p.alive=s.alive;
       if(s.id===myId){
         if(s.hp<me.hp){ $('dmgVin').style.opacity=1; setTimeout(()=>$('dmgVin').style.opacity=0,220); sfx.hurt(); if(navigator.vibrate)navigator.vibrate(60); }
         me.hp=s.hp; me.regen=!!s.regen; if(s.stamina!=null)stamina=s.stamina; exhausted=!!s.exhausted; if(s.grenades!=null)grenadeCount=s.grenades;
-        if(!s.alive&&me.alive){ me.alive=false; firing=false; aiming=false; sprinting=false; $('btnFire').classList.remove('on'); $('btnFire2').classList.remove('on'); $('btnAim').classList.remove('on'); $('btnSprint').classList.remove('on'); respawnAt=performance.now()+3000; centerMsg('💀 Você caiu! Voltando em 3s…','#ff7070'); }
-        if(s.alive&&!me.alive){ me.alive=true; me.x=s.x;me.z=s.z;me.y=0;me.vy=0;me.ammo=30;ammoByWeapon={rifle:30,sniper:5};grenadeCount=2;stamina=100;exhausted=false;setWeapon('rifle'); me.yaw=Math.atan2(me.x,me.z); me.pitch=0; centerMsg('🔥 De volta!','#7ec3ff'); } // renasce em lugar aleatorio
+        if(!s.alive&&me.alive){ me.alive=false; firing=false; aiming=false; sprinting=false; setPosture('stand'); $('btnFire').classList.remove('on'); $('btnFire2').classList.remove('on'); $('btnAim').classList.remove('on'); $('btnSprint').classList.remove('on'); respawnAt=performance.now()+3000; centerMsg('💀 Você caiu! Voltando em 3s…','#ff7070'); }
+        if(s.alive&&!me.alive){ me.alive=true; me.x=s.x;me.z=s.z;me.y=0;me.vy=0;me.ammo=30;ammoByWeapon={rifle:30,sniper:5};grenadeCount=2;stamina=100;exhausted=false;setPosture('stand');eyeHCur=POSTURES.stand.eye;setWeapon('rifle'); me.yaw=Math.atan2(me.x,me.z); me.pitch=0; centerMsg('🔥 De volta!','#7ec3ff'); } // renasce em lugar aleatorio
       }else{
         ensurePlayerMesh(p); // salvaguarda a cada snapshot
         const wasAlive=wasAliveBefore;
         p.tx=s.x;p.ty=s.y;p.tz=s.z;p.tyaw=s.yaw;
         if(s.alive&&!wasAlive){ // renasceu: aparece direto na base, sem atravessar o mapa
           p.x=s.x;p.y=s.y;p.z=s.z;p.dying=false;
-          if(p.mesh){p.mesh.rotation.x=0;p.mesh.position.set(s.x,s.y,s.z);p.mesh.visible=true;animatePlayerMesh(p.mesh,0,0,false);}
+          if(p.mesh){p.mesh.rotation.x=0;p.mesh.position.set(s.x,s.y,s.z);p.mesh.visible=true;p.mesh.userData.crouchAmt=0;p.mesh.userData.proneAmt=0;animatePlayerMesh(p.mesh,0,0,false,'stand');}
         }else if(!s.alive&&wasAlive){ startDeathAnim(p); }
         else if(!s.alive&&p.mesh&&!p.dying){ p.mesh.visible=false; }
       }
@@ -1470,7 +1650,7 @@ function onMsg(m){
     scores=m.scores;
     const from=players.get(m.from);
     if(m.from!==myId&&from){ sfx.enemyShoot();
-      tracer(new THREE.Vector3(from.tx,1.45,from.tz),new THREE.Vector3(m.ex,m.ey,m.ez),0xff9a6a); }
+      tracer(new THREE.Vector3(from.tx,(from.ty||0)+postureInfo(from.posture).eye-.15,from.tz),new THREE.Vector3(m.ex,m.ey,m.ez),0xff9a6a); }
     if(m.from===myId&&m.hitId){ $('hitmark').style.opacity=1; setTimeout(()=>$('hitmark').style.opacity=0,130); sfx.hit(); }
     if(m.killedId){
       const dead=players.get(m.killedId);
@@ -1511,7 +1691,7 @@ function setNetStatus(msg){ const el=$('netStatus'); if(!el)return;
   el.textContent=msg||''; el.style.opacity=msg?1:0;
   clearTimeout(netStatusTimer);
   if(msg)netStatusTimer=setTimeout(()=>{el.style.opacity=0;},4200); }
-function showMenu(){ clearTracers(); clearPreview(); refreshMenuPreview(); refreshViewport(); phase='menu'; entered=true; clearInterval(searchTimer); clearInterval(countTimer); hideAll(); $('menu').classList.remove('hidden'); firing=false; aiming=false; sprinting=false; adsT=0; if(camera){camera.fov=HIP_FOV;camera.updateProjectionMatrix();}
+function showMenu(){ clearTracers(); clearPreview(); refreshMenuPreview(); refreshViewport(); phase='menu'; entered=true; clearInterval(searchTimer); clearInterval(countTimer); hideAll(); $('menu').classList.remove('hidden'); firing=false; aiming=false; sprinting=false; setPosture('stand'); adsT=0; if(camera){camera.fov=HIP_FOV;camera.updateProjectionMatrix();}
   renderUpdateNotice(); // decisao que chegou antes do menu aparece agora (cartao ou chip)
   checkForUpdate(); } // e reconsulta (com freio de 15s) pra pegar versao que saiu com o jogo aberto
 const MODE_LABEL={solo:'👤 SOLO · 1 contra 1',duo:'👥 DUO · 2 contra 2',squad:'🪖 SQUAD · 4 contra 4'};
@@ -1540,6 +1720,7 @@ function renderLobby(){
   $('countBig').classList.toggle('hidden',!found);
   $('roomCodeBig').textContent=roomCode||'----';
   $('lobbyMode').textContent='Modo: '+(MODE_LABEL[roomMode]||roomMode);
+  $('lobbyMap').textContent='🗺️ Mapa: '+currentMapName;
   const blue=[...players.values()].filter(p=>p.team==='blue'), red=[...players.values()].filter(p=>p.team==='red');
   const row=p=>'<div class="lobbyPlayer">'+(p.id===myId?'⭐ ':'')+esc(p.name)+(p.host?' 👑':'')+'</div>';
   $('teamBlueList').innerHTML=blue.map(row).join('')||'<div class="lobbyPlayer dim">ninguém ainda</div>';
@@ -1556,18 +1737,30 @@ function updateHUD(){
   $('scoreBlue').textContent=scores.blue; $('scoreRed').textContent=scores.red;
   const t=Math.max(0,Math.ceil(timeLeft));
   $('timer').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+  $('timer').classList.toggle('urgent',t<=30&&phase==='playing');
   $('goal').textContent='PRIMEIRO A '+goal;
+  const hp=Math.max(0,Math.ceil(me.hp));
   $('hpBar').style.width=clamp(me.hp/2,0,100)+'%'; // vida maxima 200
   $('hpBar').style.background=me.hp>70?'linear-gradient(90deg,#2ee66b,#a6ff5e)':'linear-gradient(90deg,#e62e2e,#ff8a5e)';
   $('hpBar').classList.toggle('regen',!!me.regen);
   $('hpLabel').classList.toggle('regen',!!me.regen);
-  $('hpLabel').textContent=me.regen?'❤️ VIDA + recuperando…':'❤️ VIDA';
+  $('hpLabel').textContent=me.regen?'❤️ VIDA + recuperando':'❤️ VIDA';
+  $('hpNum').innerHTML=hp+' <small>/ 200</small>';
+  $('hpWrap').classList.toggle('low',me.alive&&me.hp<=60);
+  $('postureLabel').textContent=postureInfo(posture).label;
   const WI=WEAPON_INFO[curWeapon];
   $('weaponName').textContent=WI.label;
-  $('ammoNum').innerHTML=curWeapon==='knife'?'∞':((me.reloading?'--':ammoByWeapon[curWeapon])+' <small>/ ∞</small>');
+  const ammo=curWeapon==='knife'?null:ammoByWeapon[curWeapon];
+  $('ammoNum').innerHTML=curWeapon==='knife'?'∞':((me.reloading?'--':ammo)+' <small>/ ∞</small>');
+  const lowAmmo=ammo!==null&&ammo<=Math.ceil(WI.mag*.25);
+  $('ammo').classList.toggle('low',lowAmmo||!!me.reloading);
+  $('ammoState').textContent=me.reloading?'↻ RECARREGANDO…':(curWeapon==='knife'?'CORPO A CORPO':(lowAmmo?'⚠ POUCA MUNIÇÃO':'PRONTO'));
   $('stBar').style.width=clamp(stamina,0,100)+'%';
   $('stBar').classList.toggle('exhausted',exhausted);
+  $('stLabel').textContent=exhausted?'⚡ CANSADO':'⚡ FÔLEGO';
+  $('stNum').textContent=Math.round(clamp(stamina,0,100))+'%';
   $('btnGrenade').innerHTML='💣<br>GRANADA ×'+grenadeCount;
+  $('btnGrenade').classList.toggle('empty',grenadeCount<=0);
 }
 
 /* ================= TIRO / MOVIMENTO ================= */
@@ -1595,8 +1788,9 @@ function shoot(){
   const spread=(aiming||curWeapon!=='rifle')?0:.011; // rifle sem mirar espalha; sniper/faca vao retos
   const dir=new THREE.Vector3(rand(-spread,spread),rand(-spread,spread),-1).normalize()
     .applyEuler(new THREE.Euler(me.pitch,me.yaw,0,'YXZ'));
-  const eye=new THREE.Vector3(me.x,me.y+1.62,me.z);
+  const eye=new THREE.Vector3(me.x,me.y+postureInfo(posture).eye,me.z);
   if(curWeapon!=='knife')tracer(eye.clone().add(dir.clone().multiplyScalar(1.2)),tracerEnd(eye,dir),curWeapon==='sniper'?0xffd23e:undefined);
+  send({t:'state',x:+me.x.toFixed(2),y:+me.y.toFixed(2),z:+me.z.toFixed(2),yaw:+me.yaw.toFixed(3),pitch:+me.pitch.toFixed(3),sprint:false,posture});
   send({t:'shoot',ox:eye.x,oy:eye.y,oz:eye.z,dx:dir.x,dy:dir.y,dz:dir.z});
   if(curWeapon!=='knife'&&ammoByWeapon[curWeapon]===0)reload();
   updateHUD();
@@ -1612,7 +1806,8 @@ function throwGrenade(){
   if(phase!=='playing'||!me.alive||grenadeCount<=0)return;
   grenadeCount--; sfx.reload(); updateHUD();
   const dir=new THREE.Vector3(0,0,-1).applyEuler(new THREE.Euler(me.pitch,me.yaw,0,'YXZ'));
-  const eye=new THREE.Vector3(me.x,me.y+1.62,me.z);
+  const eye=new THREE.Vector3(me.x,me.y+postureInfo(posture).eye,me.z);
+  send({t:'state',x:+me.x.toFixed(2),y:+me.y.toFixed(2),z:+me.z.toFixed(2),yaw:+me.yaw.toFixed(3),pitch:+me.pitch.toFixed(3),sprint:false,posture});
   send({t:'grenade',ox:eye.x,oy:eye.y,oz:eye.z,dx:dir.x,dy:dir.y,dz:dir.z});
 }
 function step(dt){
@@ -1621,11 +1816,12 @@ function step(dt){
   let mx=joy.x,mz=joy.y;
   if(keys['KeyA'])mx-=1; if(keys['KeyD'])mx+=1; if(keys['KeyW'])mz-=1; if(keys['KeyS'])mz+=1;
   const len=Math.hypot(mx,mz); if(len>1){mx/=len;mz/=len;}
-  const canSprint=sprinting&&!aiming&&!exhausted&&stamina>0&&me.alive&&(Math.abs(mx)>.1||Math.abs(mz)>.1);
+  const canSprint=sprinting&&posture==='stand'&&!aiming&&!exhausted&&stamina>0&&me.alive&&(Math.abs(mx)>.1||Math.abs(mz)>.1);
   if(canSprint){ stamina=Math.max(0,stamina-20*dt);
     if(stamina<=0){ exhausted=true; sprinting=false; $('btnSprint').classList.remove('on'); } } // cansou: corrida desliga
   else { stamina=Math.min(100,stamina+15*dt); if(exhausted&&stamina>=25)exhausted=false; }
-  const speed=aiming?4.6:(canSprint?11.6:8.2),sin=Math.sin(me.yaw),cos=Math.cos(me.yaw);
+  const postureSpeed=postureInfo(posture).speed;
+  const speed=canSprint?11.6:(aiming?Math.min(4.6,postureSpeed*.92):postureSpeed),sin=Math.sin(me.yaw),cos=Math.cos(me.yaw);
   if(me.alive){
     const fx=-sin,fz=-cos,rx=cos,rz=-sin; // frente e direita conforme o yaw
     me.x+=(fx*-mz+rx*mx)*speed*dt;
@@ -1635,8 +1831,9 @@ function step(dt){
   me.vy-=22*dt; me.y+=me.vy*dt;
   if(me.y<=floorY){me.y=floorY;me.vy=0;} // pousa na laje/piso/rampa/chao
   const pos={x:me.x,y:me.y,z:me.z}; collide(pos,.55); me.x=pos.x; me.z=pos.z;
-  const eyeH=me.alive?1.62:.55; // morto: camera cai no chao, sem controlar corpo parado
-  camera.position.set(me.x,me.y+eyeH+Math.sin(performance.now()*.011)*((len>.1&&me.y===0&&me.alive)?.035:0),me.z);
+  const eyeTarget=me.alive?postureInfo(posture).eye:.55; // agachado/deitado: camera baixa; morto cai no chao
+  eyeHCur+=(eyeTarget-eyeHCur)*Math.min(1,dt*10); // desce/sobe suave, sem tranco
+  camera.position.set(me.x,me.y+eyeHCur+Math.sin(performance.now()*.011)*((len>.1&&me.y===0&&me.alive&&posture==='stand')?.035:0),me.z);
   camera.rotation.order='YXZ'; camera.rotation.y=me.yaw; camera.rotation.x=me.pitch; camera.rotation.z=0;
   // mira (ADS): zoom suave + arma centralizada
   adsT=clamp(adsT+((aiming&&me.alive)?dt*7:-dt*7),0,1);
@@ -1651,7 +1848,7 @@ function step(dt){
   if(firing)shoot();
   // manda posição ~15x/s
   const now=performance.now();
-  if(now-lastSnapSend>66){ lastSnapSend=now; send({t:'state',x:+me.x.toFixed(2),y:+me.y.toFixed(2),z:+me.z.toFixed(2),yaw:+me.yaw.toFixed(3),pitch:+me.pitch.toFixed(3),sprint:canSprint}); }
+  if(now-lastSnapSend>66){ lastSnapSend=now; send({t:'state',x:+me.x.toFixed(2),y:+me.y.toFixed(2),z:+me.z.toFixed(2),yaw:+me.yaw.toFixed(3),pitch:+me.pitch.toFixed(3),sprint:canSprint,posture}); }
   // interpola outros jogadores
   for(const p of players.values()){
     if(p.id===myId)continue;
@@ -1674,7 +1871,7 @@ function step(dt){
     p.mesh.position.set(p.x,p.y,p.z); p.mesh.rotation.y=modelYawForAim(p.tyaw); // corpo/cabeca/arma pra onde mira
     const spd=dt>0?Math.hypot(p.x-ox,p.z-oz)/dt:0; // velocidade real p/ animacao de andar/correr
     p.animSpeed=(p.animSpeed||0)+(Math.min(spd,10)-(p.animSpeed||0))*Math.min(1,dt*8);
-    animatePlayerMesh(p.mesh,p.animSpeed,dt,p.y>.25);
+    animatePlayerMesh(p.mesh,p.animSpeed,dt,p.y>.25,p.posture);
     if(plate){ // placa com teto na tela: perto encolhe/some, longe legivel sem cobrir o HUD
       const dist=Math.hypot(p.x-me.x,(p.y+2.52)-(me.y+1.62),p.z-me.z);
       const lay=namePlateLayout(dist,camera.fov);
@@ -1687,16 +1884,31 @@ function step(dt){
 }
 function drawMinimap(){
   const cv=$('minimap'),cx=cv.getContext('2d'),S=cv.width,sc=S/(MAP*2);
+  const desert=currentMapId==='deserto';
   cx.clearRect(0,0,S,S);
-  cx.fillStyle='rgba(90,120,80,.5)'; cx.fillRect(0,0,S,S);
-  cx.fillStyle='rgba(255,255,255,.25)';
+  cx.fillStyle=desert?'rgba(217,179,108,.82)':'rgba(96,128,84,.82)'; cx.fillRect(0,0,S,S);
+  cx.fillStyle=desert?'rgba(185,138,94,.9)':'rgba(86,93,102,.9)'; // ruas/caminhos em cruz
+  const roadW=(desert?9:12)*sc;
+  cx.fillRect(S/2-roadW/2,0,roadW,S); cx.fillRect(0,S/2-roadW/2,S,roadW);
+  if(desert){ cx.fillStyle='rgba(201,160,107,.95)'; cx.fillRect(S/2-12.5*sc,S/2-9.5*sc,25*sc,19*sc); }
+  cx.fillStyle=desert?'rgba(120,82,48,.55)':'rgba(255,255,255,.34)'; // casas/muros
   for(const c of colliders){ if(c.h<3)continue; cx.fillRect((c.minX+MAP)*sc,(c.minZ+MAP)*sc,(c.maxX-c.minX)*sc,(c.maxZ-c.minZ)*sc); }
+  cx.strokeStyle='rgba(255,255,255,.55)'; cx.lineWidth=2; cx.strokeRect(1,1,S-2,S-2);
+  cx.fillStyle='#fff'; cx.font='900 13px Arial'; cx.textAlign='center'; cx.fillText('N',S/2,15);
   for(const p of players.values()){
     if(!p.alive)continue;
     const mine=p.id===myId;
     if(!mine&&p.team!==pTeam(myId))continue; // só mostra o próprio time
+    const px=((mine?me.x:p.x)+MAP)*sc, py=((mine?me.z:p.z)+MAP)*sc;
+    if(mine){ // setinha pra onde estou olhando
+      const a=Math.atan2(-Math.cos(me.yaw),-Math.sin(me.yaw));
+      cx.fillStyle='rgba(255,210,62,.9)';
+      cx.beginPath(); cx.moveTo(px+Math.cos(a)*13,py+Math.sin(a)*13);
+      cx.lineTo(px+Math.cos(a+2.5)*8,py+Math.sin(a+2.5)*8);
+      cx.lineTo(px+Math.cos(a-2.5)*8,py+Math.sin(a-2.5)*8); cx.closePath(); cx.fill();
+    }
     cx.fillStyle=mine?'#ffd23e':(p.team==='blue'?'#4db2ff':'#ff5252');
-    cx.beginPath(); cx.arc(((mine?me.x:p.x)+MAP)*sc,((mine?me.z:p.z)+MAP)*sc,mine?6:5,0,7); cx.fill();
+    cx.beginPath(); cx.arc(px,py,mine?6:5,0,7); cx.fill();
     cx.strokeStyle='#fff'; cx.lineWidth=1.5; cx.stroke();
   }
 }
@@ -1779,18 +1991,22 @@ function bindControls(){
       if(ctl.id==='btnSprint')return 'sprint';
       if(ctl.id==='btnWeapon')return 'weapon';
       if(ctl.id==='btnGrenade')return 'grenade';
+      if(ctl.id==='btnCrouch')return 'crouch';
+      if(ctl.id==='btnProne')return 'prone';
     }
     return 'look'; // qualquer outro lugar da tela arrasta pra olhar (inclusive com tiro segurado)
   }
   function press(role){
     if(role==='fire'){firing=true;$('btnFire').classList.add('on');$('btnFire2').classList.add('on');shoot();}
     else if(role==='aim'){aiming=nextToggle(aiming);$('btnAim').classList.toggle('on',aiming);sfx.hit();}
-    else if(role==='jump'){if(me.alive&&me.y<=groundHeightAt(MAP_DATA,me.x,me.z,me.y)+.01){me.vy=8.4;sfx.jump();}}
+    else if(role==='jump'){if(me.alive&&me.y<=groundHeightAt(MAP_DATA,me.x,me.z,me.y)+.01){setPosture('stand');me.vy=8.4;sfx.jump();}} // pular levanta
     else if(role==='reload'){reload();}
-    else if(role==='sprint'){sprinting=nextToggle(sprinting);$('btnSprint').classList.toggle('on',sprinting);sfx.hit();}
+    else if(role==='sprint'){if(posture!=='stand')setPosture('stand');sprinting=nextToggle(sprinting);$('btnSprint').classList.toggle('on',sprinting);sfx.hit();} // correr levanta
     else if(role==='weapon'){cycleWeapon();}
     else if(role==='grenade'){throwGrenade();}
-    else if(role==='pause'){if(phase==='playing'){phase='paused';$('pause').classList.remove('hidden');firing=false;aiming=false;sprinting=false;joy.x=0;joy.y=0;knob.style.transform='translate(-50%,-50%)';$('btnFire').classList.remove('on');$('btnFire2').classList.remove('on');$('btnAim').classList.remove('on');$('btnSprint').classList.remove('on');touches.clear();}}
+    else if(role==='crouch'){if(me.alive)togglePosture('crouch');}
+    else if(role==='prone'){if(me.alive)togglePosture('prone');}
+    else if(role==='pause'){if(phase==='playing'){phase='paused';$('pause').classList.remove('hidden');firing=false;aiming=false;sprinting=false;setPosture('stand');joy.x=0;joy.y=0;knob.style.transform='translate(-50%,-50%)';$('btnFire').classList.remove('on');$('btnFire2').classList.remove('on');$('btnAim').classList.remove('on');$('btnSprint').classList.remove('on');touches.clear();}}
   }
   function release(role){
     if(role==='fire'&&![...touches.values()].some(x=>x.role==='fire')){firing=false;$('btnFire').classList.remove('on');$('btnFire2').classList.remove('on');}
@@ -1836,7 +2052,7 @@ function bindControls(){
   addEventListener('touchend',endTouch);
   addEventListener('touchcancel',endTouch); // toque cancelado pelo sistema nao deixa estado preso
   // teclado/mouse pra testar no computador (botao direito = mirar)
-  addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'&&me.y<=groundHeightAt(MAP_DATA,me.x,me.z,me.y)+.01&&me.alive)me.vy=8.4;if(e.code==='KeyR')reload();});
+  addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'&&me.y<=groundHeightAt(MAP_DATA,me.x,me.z,me.y)+.01&&me.alive){setPosture('stand');me.vy=8.4;}if(e.code==='KeyR')reload();if(e.code==='KeyC'&&me.alive)togglePosture('crouch');if(e.code==='KeyZ'&&me.alive)togglePosture('prone');});
   addEventListener('keyup',e=>keys[e.code]=false);
   let mouseDown=false;
   addEventListener('mousedown',e=>{if(phase==='playing'&&e.target===renderer.domElement){
@@ -1984,17 +2200,17 @@ function init(){
   $('btnGoogleAccount').onclick=()=>googleSoon('account');
   $('btnPlay').onclick=()=>{ audio(); try{localStorage.setItem('orvexName',playerName());}catch(e){}
     matchmaking=true; showSearching();
-    connect(()=>ensureAuth(()=>{ if(phase==='searching')send({t:'queue',name:playerName(),mode:selMode,look:myLook}); })); };
+    connect(()=>ensureAuth(()=>{ if(phase==='searching')send({t:'queue',name:playerName(),mode:selMode,look:myLook,appVersion:APP_VERSION}); })); };
   $('btnCancelSearch').onclick=()=>{ send({t:'cancelQueue'}); showMenu(); };
   $('btnHelp').onclick=()=>{audio();$('helpCard').classList.toggle('hidden');};
   $('btnHelpClose').onclick=()=>$('helpCard').classList.add('hidden');
   $('btnFriends').onclick=()=>{ $('friendsRow').classList.toggle('hidden'); };
   $('btnCreate').onclick=()=>{ audio(); try{localStorage.setItem('orvexName',playerName());}catch(e){}
-    setNetStatus('Conectando…'); connect(()=>ensureAuth(()=>send({t:'create',name:playerName(),mode:selMode,look:myLook}))); };
+    setNetStatus('Conectando…'); connect(()=>ensureAuth(()=>send({t:'create',name:playerName(),mode:selMode,look:myLook,appVersion:APP_VERSION}))); };
   $('btnJoin').onclick=()=>{ audio(); const code=($('codeInput').value||'').trim().toUpperCase();
     if(code.length<4){setNetStatus('⚠ Digita o código da sala (4 letras).');return;}
     try{localStorage.setItem('orvexName',playerName());}catch(e){}
-    setNetStatus('Conectando…'); connect(()=>ensureAuth(()=>send({t:'join',code,name:playerName(),look:myLook}))); };
+    setNetStatus('Conectando…'); connect(()=>ensureAuth(()=>send({t:'join',code,name:playerName(),look:myLook,appVersion:APP_VERSION}))); };
   $('btnAccount').onclick=()=>{ audio(); phase='account'; hideAll(); $('account').classList.remove('hidden');
     $('accMsg').textContent=''; renderAccount();
     if(authToken&&!socketAuthed)connect(()=>ensureAuth(()=>renderAccount()),true); };
@@ -2024,7 +2240,7 @@ function init(){
   $('btnLeave').onclick=()=>{ send({t:'leave'}); if(ws)ws.close(); ws=null; clearAllPlayers(); showMenu(); };
   $('btnResume').onclick=()=>{phase='playing';$('pause').classList.add('hidden');};
   $('btnQuit').onclick=()=>{ send({t:'leave'}); if(ws)ws.close(); ws=null; clearAllPlayers(); showMenu(); };
-  $('btnAgain').onclick=()=>{ if(matchmaking){ selMode=roomMode; showSearching(); send({t:'queue',name:playerName(),mode:roomMode,look:myLook}); }
+  $('btnAgain').onclick=()=>{ if(matchmaking){ selMode=roomMode; showSearching(); send({t:'queue',name:playerName(),mode:roomMode,look:myLook,appVersion:APP_VERSION}); }
     else if(isHost){send({t:'start'});} else {showLobby();} };
   $('btnMenu').onclick=()=>{ send({t:'leave'}); if(ws)ws.close(); ws=null; clearAllPlayers(); showMenu(); };
 }
