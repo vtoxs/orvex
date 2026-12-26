@@ -89,20 +89,25 @@
   #hitmark::before,#hitmark::after{content:'';position:absolute;background:#ffd23e;box-shadow:0 0 1vmin #ff6a00}
   #hitmark::before{left:50%;top:0;width:.7vmin;height:100%;transform:translateX(-50%)}
   #hitmark::after{top:50%;left:0;height:.7vmin;width:100%;transform:translateY(-50%)}
-  .hudPanel{background:linear-gradient(160deg,rgba(16,24,40,.78),rgba(7,11,20,.68));border:.35vmin solid rgba(255,255,255,.28);border-radius:2.4vmin;box-shadow:0 1.2vmin 3vmin rgba(0,0,0,.45),inset 0 .3vmin 0 rgba(255,255,255,.14)}
-  #scorebar{position:absolute;top:1.8vmin;left:50%;transform:translateX(-50%);display:flex;align-items:stretch;gap:1.4vmin;padding:1.1vmin 1.4vmin;font-weight:900}
-  .scoreTeam{display:flex;align-items:center;gap:1.2vmin;padding:.5vmin 2vmin;border-radius:1.7vmin;border:.3vmin solid rgba(255,255,255,.25)}
-  .scoreTeam span{font-size:2.5vmin;letter-spacing:.12em;color:#eef2f8}
-  .scoreTeam strong{font-size:5.2vmin;line-height:1;text-shadow:0 .4vmin .8vmin #000}
+  .hudPanel{background:rgba(8,10,14,.55);border:.35vmin solid rgba(255,255,255,.45);border-radius:1.2vmin;box-shadow:0 .8vmin 2vmin rgba(0,0,0,.4)}
+  #scorebar{position:absolute;top:1.5vmin;right:13vmin;display:flex;align-items:stretch;gap:.8vmin;padding:.7vmin;font-weight:900}
+  .scoreTeam{display:flex;align-items:center;gap:.8vmin;padding:.4vmin 1.4vmin;border-radius:.8vmin;border:.3vmin solid rgba(255,255,255,.35)}
+  .scoreTeam span{font-size:2.2vmin;letter-spacing:.1em;color:#eef2f8}
+  .scoreTeam strong{font-size:4.2vmin;line-height:1;text-shadow:0 .4vmin .8vmin #000}
   .scoreTeam.blue{background:linear-gradient(180deg,rgba(43,125,224,.85),rgba(20,70,140,.85))}
   .scoreTeam.red{background:linear-gradient(180deg,rgba(224,58,43,.85),rgba(140,28,20,.85))}
   #scoreBlue{color:#dff2ff}#scoreRed{color:#ffe1dc}
-  #scoreMid{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:15vmin;padding:0 1vmin}
-  #timer{font-size:4.4vmin;line-height:1;color:#fff;text-shadow:0 .4vmin .8vmin #000;font-variant-numeric:tabular-nums}
+  #scoreMid{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:12vmin;padding:0 .6vmin}
+  #timer{font-size:3.8vmin;line-height:1;color:#fff;text-shadow:0 .4vmin .8vmin #000;font-variant-numeric:tabular-nums}
   #timer.urgent{color:#ff5252;animation:hudPulse .7s ease-in-out infinite}
-  #goal{font-size:2.3vmin;color:#ffb37a;font-weight:900;letter-spacing:.1em;margin-top:.5vmin}
+  #goal{font-size:2vmin;color:#ffb37a;font-weight:900;letter-spacing:.1em;margin-top:.5vmin}
   @keyframes hudPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
-  #hpWrap{position:absolute;left:2.5vmin;bottom:1.8vmin;width:43vmin;padding:1.3vmin 1.8vmin 1.5vmin}
+  #compass{position:absolute;top:1.2vmin;left:50%;transform:translateX(-50%);width:46vmin;height:5.4vmin;overflow:hidden;background:rgba(8,10,14,.38);border-bottom:.35vmin solid rgba(255,255,255,.5);-webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)}
+  #compassStrip{position:absolute;left:0;top:0;width:288vmin;height:100%;background:repeating-linear-gradient(90deg,rgba(255,255,255,.75) 0 .28vmin,transparent .28vmin 6vmin);background-size:100% 1.6vmin;background-repeat:no-repeat;background-position:0 100%;will-change:transform}
+  #compassStrip span{position:absolute;top:.2vmin;transform:translateX(-50%);font-size:2.9vmin;font-weight:900;color:#fff;text-shadow:0 .3vmin .6vmin #000}
+  #compassStrip span.card{color:#ffd23e;font-size:3.4vmin}
+  #compassMark{position:absolute;left:50%;top:3.4vmin;transform:translateX(-50%);color:#ffd23e;font-size:2.4vmin;line-height:1;text-shadow:0 .3vmin .6vmin #000}
+  #hpWrap{position:absolute;left:50%;transform:translateX(-50%);bottom:1.6vmin;width:46vmin;padding:.9vmin 1.8vmin 1.1vmin}
   #hpWrap.low{border-color:rgba(255,82,82,.9);box-shadow:0 0 3vmin rgba(255,59,48,.65)}
   .hudRow{display:flex;align-items:center;justify-content:space-between;gap:1.5vmin}
   #hpLabel{font-size:3vmin;font-weight:900;color:#cfe3ff;letter-spacing:.08em;text-shadow:0 .3vmin .6vmin #000}
@@ -110,7 +115,7 @@
   #hpNum{font-size:3.6vmin;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 .3vmin .6vmin #000}
   #hpNum small{font-size:2.4vmin;color:#aeb6c6}
   #postureLabel{font-size:2.3vmin;font-weight:900;color:#ffd23e;letter-spacing:.08em;white-space:nowrap}
-  #hpBarBg{height:3.3vmin;background:rgba(0,0,0,.62);border:.32vmin solid rgba(255,255,255,.4);border-radius:1.1vmin;overflow:hidden;margin-top:.7vmin;box-shadow:inset 0 .5vmin 1vmin rgba(0,0,0,.65)}
+  #hpBarBg{height:2.6vmin;background:rgba(0,0,0,.62);border:.32vmin solid rgba(255,255,255,.4);border-radius:1.1vmin;overflow:hidden;margin-top:.7vmin;box-shadow:inset 0 .5vmin 1vmin rgba(0,0,0,.65)}
   #hpBar{height:100%;width:100%;background:linear-gradient(90deg,#2ee66b,#a6ff5e);transition:width .15s;box-shadow:inset 0 .8vmin 0 rgba(255,255,255,.28)}
   #hpBar.regen{filter:brightness(1.35);box-shadow:0 0 2vmin rgba(80,255,140,.8)}
   #stRow{display:flex;align-items:center;gap:1.2vmin;margin-top:.9vmin}
@@ -119,35 +124,35 @@
   #stBar{height:100%;width:100%;background:linear-gradient(90deg,#2ee6c8,#a6ffe8);transition:width .15s}
   #stBar.exhausted{background:linear-gradient(90deg,#e62e2e,#ff8a5e)}
   #stNum{font-size:2.5vmin;font-weight:900;color:#e6ebf4;min-width:7vmin;text-align:right;font-variant-numeric:tabular-nums}
-  #ammo{position:absolute;right:2.5vmin;bottom:1.8vmin;width:31vmin;padding:1.2vmin 2vmin 1.4vmin;text-align:right}
+  #ammo{position:absolute;right:1.5vmin;top:12.5vmin;width:34vmin;padding:.8vmin 1.6vmin;text-align:left}
   #ammo.low{border-color:rgba(255,176,32,.95);box-shadow:0 0 3vmin rgba(255,150,0,.6)}
-  #weaponName{font-size:2.8vmin;font-weight:900;color:#ffb37a;letter-spacing:.14em;white-space:nowrap}
-  #ammoNum{font-size:8.2vmin;font-weight:900;text-shadow:0 .5vmin 1vmin #000;line-height:.95;font-variant-numeric:tabular-nums}
+  #weaponName{font-size:2.8vmin;display:inline-block;font-weight:900;color:#ffb37a;letter-spacing:.14em;white-space:nowrap}
+  #ammoNum{font-size:5.6vmin;display:inline-block;margin-left:1.2vmin;font-weight:900;text-shadow:0 .5vmin 1vmin #000;line-height:.95;font-variant-numeric:tabular-nums}
   #ammoNum small{font-size:3.4vmin;color:#aeb6c6}
   #ammoState{font-size:2.3vmin;font-weight:900;color:#8b93a5;letter-spacing:.12em;min-height:2.8vmin}
   #ammo.low #ammoState{color:#ffb020}
-  #feed{position:absolute;top:30vmin;right:2.5vmin;display:flex;flex-direction:column;align-items:flex-end;gap:.8vmin;font-size:2.8vmin;font-weight:800;text-shadow:0 .3vmin .6vmin #000}
+  #feed{position:absolute;top:30vmin;left:1.5vmin;display:flex;flex-direction:column;align-items:flex-start;gap:.8vmin;font-size:2.8vmin;font-weight:800;text-shadow:0 .3vmin .6vmin #000}
   #feed div{background:rgba(7,11,20,.62);border:.28vmin solid rgba(255,255,255,.2);border-radius:1.6vmin;padding:.7vmin 1.6vmin}
   #feed .b{color:#4db2ff}#feed .r{color:#ff7070}
-  #minimapWrap{position:absolute;top:1.8vmin;left:2.5vmin;width:21vmin}
-  #minimap{display:block;width:21vmin;height:21vmin;background:rgba(5,10,18,.62);border:.4vmin solid rgba(255,255,255,.38);border-radius:2.4vmin;box-shadow:0 1.2vmin 3vmin rgba(0,0,0,.45)}
+  #minimapWrap{position:absolute;top:1.5vmin;left:1.5vmin;width:24vmin}
+  #minimap{display:block;width:24vmin;height:24vmin;background:rgba(5,10,18,.62);border:.45vmin solid rgba(255,255,255,.55);border-radius:.8vmin;box-shadow:0 .8vmin 2vmin rgba(0,0,0,.45)}
   #mapLabel{margin-top:.8vmin;text-align:center;font-size:2.5vmin;font-weight:900;color:#ffd23e;background:rgba(7,11,20,.62);border:.28vmin solid rgba(255,255,255,.22);border-radius:1.6vmin;padding:.6vmin 1vmin;white-space:nowrap;overflow:hidden}
   #dmgVin{position:absolute;inset:0;background:radial-gradient(ellipse,transparent 55%,rgba(255,0,0,.55));opacity:0}
   #centerMsg{position:absolute;left:50%;top:27%;transform:translate(-50%,-50%);max-width:82vw;font-size:6.4vmin;font-weight:900;text-shadow:0 .6vmin 1.4vmin #000;text-align:center;opacity:0;transition:opacity .2s;background:rgba(7,11,20,.55);border:.35vmin solid rgba(255,255,255,.25);border-radius:2.6vmin;padding:1.6vmin 4vmin;white-space:nowrap}
   /* ---------- CONTROLES ---------- */
   .ctl{position:fixed;z-index:15;pointer-events:auto}
-  #joyBase{left:6vmin;bottom:14vmin;width:30vmin;height:30vmin;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.05),rgba(10,16,28,.38));border:.45vmin solid rgba(255,255,255,.42);box-shadow:0 1.2vmin 3vmin rgba(0,0,0,.4),inset 0 0 4vmin rgba(255,255,255,.08)}
-  #joyKnob{left:50%;top:50%;width:13vmin;height:13vmin;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.62),rgba(150,170,200,.34));border:.45vmin solid rgba(255,255,255,.72);box-shadow:0 .8vmin 2vmin rgba(0,0,0,.45);transform:translate(-50%,-50%);position:absolute}
-  #btnFire{right:7vmin;bottom:14vmin;width:24vmin;height:24vmin;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,150,60,.9),rgba(220,60,0,.85));border:.6vmin solid rgba(255,255,255,.7);font-size:9vmin;display:flex;align-items:center;justify-content:center;color:#fff;text-shadow:0 .4vmin .8vmin #000}
-  #btnFire.on{background:radial-gradient(circle at 35% 30%,#ffd23e,#ff6a00)}
-  .roundBtn{width:14vmin;height:14vmin;border-radius:50%;background:linear-gradient(160deg,rgba(42,56,82,.72),rgba(10,16,28,.68));border:.45vmin solid rgba(255,255,255,.5);box-shadow:0 1vmin 2.4vmin rgba(0,0,0,.45),inset 0 .4vmin 0 rgba(255,255,255,.18);color:#fff;font-size:2.9vmin;font-weight:900;line-height:1.15;display:flex;align-items:center;justify-content:center;text-align:center;text-shadow:0 .3vmin .6vmin #000}
+  #joyBase{left:5vmin;bottom:9vmin;width:32vmin;height:32vmin;border-radius:50%;background:rgba(8,10,14,.38);border:.5vmin solid rgba(255,255,255,.55);box-shadow:0 .8vmin 2vmin rgba(0,0,0,.4)}
+  #joyKnob{left:50%;top:50%;width:14vmin;height:14vmin;border-radius:50%;background:rgba(20,24,32,.72);border:.5vmin solid rgba(255,255,255,.75);box-shadow:0 .8vmin 2vmin rgba(0,0,0,.45);transform:translate(-50%,-50%);position:absolute}
+  #btnFire{right:6vmin;bottom:9vmin;width:25vmin;height:25vmin;border-radius:50%;background:rgba(8,10,14,.52);border:.6vmin solid rgba(255,255,255,.65);font-size:10vmin;display:flex;align-items:center;justify-content:center;color:#fff;text-shadow:0 .4vmin .8vmin #000}
+  #btnFire.on{background:rgba(230,78,0,.72);border-color:#ffd23e}
+  .roundBtn{width:13vmin;height:13vmin;border-radius:50%;background:rgba(8,10,14,.52);border:.45vmin solid rgba(255,255,255,.55);box-shadow:0 .8vmin 2vmin rgba(0,0,0,.4);color:#fff;font-size:2.9vmin;font-weight:900;line-height:1.15;display:flex;align-items:center;justify-content:center;text-align:center;text-shadow:0 .3vmin .6vmin #000}
   .roundBtn.on{background:linear-gradient(160deg,rgba(255,150,40,.95),rgba(230,78,0,.92));border:.65vmin solid #ffd23e;box-shadow:0 0 3.5vmin rgba(255,160,0,.95);transform:scale(1.1)}
   .roundBtn.empty{opacity:.42;filter:grayscale(.7)}
-  #btnJump{right:35vmin;bottom:10vmin}
+  #btnJump{right:34vmin;bottom:7vmin}
   #btnAim{left:4vmin;bottom:47vmin}
   #btnAim.on{background:rgba(255,106,0,.92);border:.7vmin solid #ffd23e;box-shadow:0 0 3.5vmin rgba(255,160,0,.95);transform:scale(1.12)}
-  #btnFire2{left:20vmin;bottom:47vmin;width:16vmin;height:16vmin;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,150,60,.9),rgba(220,60,0,.85));border:.55vmin solid rgba(255,255,255,.7);color:#fff;font-size:3.2vmin;font-weight:900;display:flex;align-items:center;justify-content:center;text-align:center;text-shadow:0 .4vmin .8vmin #000}
-  #btnFire2.on{background:radial-gradient(circle at 35% 30%,#ffd23e,#ff6a00)}
+  #btnFire2{left:20vmin;bottom:47vmin;width:16vmin;height:16vmin;border-radius:50%;background:rgba(8,10,14,.52);border:.55vmin solid rgba(255,255,255,.65);color:#fff;font-size:3.2vmin;font-weight:900;display:flex;align-items:center;justify-content:center;text-align:center;text-shadow:0 .4vmin .8vmin #000}
+  #btnFire2.on{background:rgba(230,78,0,.72);border-color:#ffd23e}
   #adsSight{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:34vmin;height:34vmin;border:.7vmin solid rgba(10,14,20,.85);border-radius:50%;box-shadow:0 0 0 .35vmin rgba(255,255,255,.25),inset 0 0 6vmin rgba(0,0,0,.35);opacity:0;transition:opacity .12s;pointer-events:none}
   #adsSight::before,#adsSight::after{content:'';position:absolute;background:rgba(10,14,20,.9)}
   #adsSight::before{left:50%;top:6%;width:.7vmin;height:88%;transform:translateX(-50%);clip-path:polygon(0 0,100% 0,100% 38%,0 38%,0 62%,100% 62%,100% 100%,0 100%)}
@@ -156,16 +161,21 @@
   #adsSight.on{opacity:1}
   #cross.ads{opacity:0}
   #cross.ads{width:4.2vmin;height:4.2vmin}
-  #btnReload{right:9vmin;bottom:42vmin}
-  #btnSprint{right:35vmin;bottom:26vmin}
+  #btnReload{right:35vmin;bottom:39vmin}
+  #btnSprint{left:38vmin;bottom:47vmin}
   #btnSprint.on{background:rgba(46,230,107,.9);border:.7vmin solid #a6ff5e;box-shadow:0 0 3.5vmin rgba(80,255,140,.95);transform:scale(1.12)}
-  #btnWeapon{right:35vmin;bottom:42vmin;width:15vmin;height:15vmin}
-  #btnGrenade{left:38vmin;bottom:47vmin}
-  #btnCrouch{top:14vmin;right:18.5vmin;width:13vmin;height:13vmin;font-size:2.6vmin}
-  #btnProne{top:14vmin;right:2.5vmin;width:13vmin;height:13vmin;font-size:2.6vmin}
+  #btnWeapon{right:34vmin;bottom:23vmin;width:13vmin;height:13vmin}
+  #weaponSlots{position:fixed;top:23.5vmin;right:1.5vmin;z-index:15;display:flex;gap:.8vmin}
+  .slotBtn{position:relative;width:7.9vmin;height:11vmin;background:rgba(8,10,14,.58);border:.4vmin solid rgba(255,255,255,.5);border-radius:.8vmin;color:#fff;font-size:4.2vmin;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2vmin;text-shadow:0 .3vmin .6vmin #000}
+  .slotBtn span{font-size:1.9vmin;font-weight:900;letter-spacing:.04em}
+  .slotBtn small{font-size:2.2vmin;font-weight:900;color:#ffd9b8}
+  .slotBtn.sel{border-color:#ffb020;background:rgba(230,106,0,.55);box-shadow:0 0 2.4vmin rgba(255,160,0,.8)}
+  .slotBtn.empty{opacity:.42;filter:grayscale(.7)}
+  #btnCrouch{right:19vmin;bottom:39vmin;width:13vmin;height:13vmin;font-size:2.6vmin}
+  #btnProne{right:4vmin;bottom:39vmin;width:13vmin;height:13vmin;font-size:2.6vmin}
   #btnCrouch.on{background:linear-gradient(160deg,rgba(46,180,230,.95),rgba(20,100,190,.92));border-color:#a6e8ff;box-shadow:0 0 3.5vmin rgba(80,200,255,.95)}
   #btnProne.on{background:linear-gradient(160deg,rgba(150,90,255,.95),rgba(90,40,190,.92));border-color:#d9b0ff;box-shadow:0 0 3.5vmin rgba(170,110,255,.95)}
-  #btnPause{top:1.8vmin;right:2.5vmin;width:10vmin;height:10vmin;font-size:4.5vmin}
+  #btnPause{top:1.5vmin;right:1.5vmin;width:10vmin;height:10vmin;font-size:4.5vmin}
   /* ---------- FIM / PAUSA ---------- */
   #end{background:rgba(5,8,14,.78)}
   #endTitle{font-size:13vmin;font-weight:900;letter-spacing:.05em}
@@ -250,7 +260,7 @@
     <button class="smallBtn" id="btnEntryGuest">👤 ENTRAR COMO CONVIDADO</button>
   </div>
   <div id="entryMsg"></div>
-  <div id="entryVersion">ORVEX v2.6</div>
+  <div id="entryVersion">ORVEX v2.7</div>
 </div>
 
 <div id="menu" class="screen hidden">
@@ -291,7 +301,7 @@
   </div>
   <div id="accountStatus" class="hidden"></div>
   <div id="netStatus"></div>
-  <div id="version">ORVEX v2.6</div>
+  <div id="version">ORVEX v2.7</div>
 </div>
 
 <button id="updateChip" class="hidden">🔄 ATUALIZAR AGORA</button>
@@ -382,6 +392,7 @@
     <div id="scoreMid"><div id="timer">10:00</div><div id="goal">PRIMEIRO A 20</div></div>
     <div class="scoreTeam red"><strong id="scoreRed">0</strong><span>VERMELHO</span></div>
   </div>
+  <div id="compass"><div id="compassStrip"><span class="card" style="left:0.0vmin">N</span><span class="" style="left:18.0vmin">NE</span><span class="card" style="left:36.0vmin">E</span><span class="" style="left:54.0vmin">SE</span><span class="card" style="left:72.0vmin">S</span><span class="" style="left:90.0vmin">SO</span><span class="card" style="left:108.0vmin">O</span><span class="" style="left:126.0vmin">NO</span><span class="card" style="left:144.0vmin">N</span><span class="" style="left:162.0vmin">NE</span><span class="card" style="left:180.0vmin">E</span><span class="" style="left:198.0vmin">SE</span><span class="card" style="left:216.0vmin">S</span><span class="" style="left:234.0vmin">SO</span><span class="card" style="left:252.0vmin">O</span><span class="" style="left:270.0vmin">NO</span></div><div id="compassMark">▼</div></div>
   <div id="feed"></div>
   <div id="cross"><div class="dot"></div></div><div id="adsSight"><div class="dot"></div></div><div id="hitmark"></div>
   <div id="centerMsg"></div>
@@ -401,8 +412,13 @@
   <div class="ctl roundBtn" id="btnJump">⬆<br>PULAR</div>
   <div class="ctl roundBtn" id="btnReload">↻<br>RECAR.</div>
   <div class="ctl roundBtn" id="btnSprint">🏃<br>CORRER</div>
-  <div class="ctl roundBtn" id="btnWeapon">🔫<br>RIFLE</div>
-  <div class="ctl roundBtn" id="btnGrenade">💣<br>GRANADA ×2</div>
+  <div class="ctl roundBtn" id="btnWeapon">🔁<br>TROCAR</div>
+  <div id="weaponSlots">
+    <div class="ctl slotBtn sel" id="slotRifle" data-weapon="rifle">🔫<span>RIFLE</span><small id="slotAmmoRifle">30</small></div>
+    <div class="ctl slotBtn" id="slotSniper" data-weapon="sniper">🎯<span>SNIPER</span><small id="slotAmmoSniper">5</small></div>
+    <div class="ctl slotBtn" id="slotKnife" data-weapon="knife">🔪<span>FACA</span><small>∞</small></div>
+    <div class="ctl slotBtn" id="btnGrenade">💣<span>GRANADA</span><small id="slotGrenadeCount">×2</small></div>
+  </div>
   <div class="ctl roundBtn" id="btnCrouch">🧎<br>AGACHAR</div>
   <div class="ctl roundBtn" id="btnProne">🛌<br>DEITAR</div>
   <div class="ctl roundBtn" id="btnPause">⏸</div>
@@ -805,7 +821,7 @@ const SERVER=qs.get('server')||SERVER_URL;
    nova. Se a instalada for menor, mostra o aviso com botão ATUALIZAR.
    APP_VERSION é a versão DESTE aplicativo: trocar a cada nova versão. */
 /*__UPDATE_LOGIC_START__*/
-const APP_VERSION='2.6';
+const APP_VERSION='2.7';
 function cmpVersion(a,b){ // -1 se a<b, 0 se igual, 1 se a>b (ex.: '1.4' x '1.10')
   const pa=String(a).split('.'),pb=String(b).split('.');
   for(let i=0;i<Math.max(pa.length,pb.length);i++){
@@ -1002,7 +1018,7 @@ let curWeapon='rifle',ammoByWeapon={rifle:30,sniper:5};
 function setWeapon(w){
   if(!WEAPON_INFO[w])return;
   curWeapon=w; me.reloading=false;
-  $('btnWeapon').innerHTML=WEAPON_INFO[w].btn;
+  for(const k of WEAPON_ORDER)$('slot'+k[0].toUpperCase()+k.slice(1)).classList.toggle('sel',k===w);
   if(gunParts)for(const k of WEAPON_ORDER)gunParts[k].visible=(k===w);
   send({t:'weapon',weapon:w}); updateHUD();
 }
@@ -1831,7 +1847,8 @@ function updateHUD(){
   $('stBar').classList.toggle('exhausted',exhausted);
   $('stLabel').textContent=exhausted?'⚡ CANSADO':'⚡ FÔLEGO';
   $('stNum').textContent=Math.round(clamp(stamina,0,100))+'%';
-  $('btnGrenade').innerHTML='💣<br>GRANADA ×'+grenadeCount;
+  $('slotGrenadeCount').textContent='×'+grenadeCount;
+  $('slotAmmoRifle').textContent=ammoByWeapon.rifle; $('slotAmmoSniper').textContent=ammoByWeapon.sniper;
   $('btnGrenade').classList.toggle('empty',grenadeCount<=0);
 }
 
@@ -1954,7 +1971,11 @@ function step(dt){
   }
   drawMinimap();
 }
-function drawMinimap(){
+function drawCompass(){ // bussola topo centro: bearing = -yaw (yaw 0 = norte/-Z)
+  const bearing=((-me.yaw*180/Math.PI)%360+360)%360;
+  $('compassStrip').style.transform='translateX('+(23-(bearing+360)*.4)+'vmin)';
+}
+function drawMinimap(){ drawCompass();
   const cv=$('minimap'),cx=cv.getContext('2d'),S=cv.width,sc=S/(MAP*2);
   const desert=currentMapId==='deserto';
   cx.clearRect(0,0,S,S);
@@ -2062,6 +2083,7 @@ function bindControls(){
       if(ctl.id==='btnReload')return 'reload';
       if(ctl.id==='btnPause')return 'pause';
       if(ctl.id==='btnSprint')return 'sprint';
+      if(ctl.dataset&&ctl.dataset.weapon)return 'weapon:'+ctl.dataset.weapon;
       if(ctl.id==='btnWeapon')return 'weapon';
       if(ctl.id==='btnGrenade')return 'grenade';
       if(ctl.id==='btnCrouch')return 'crouch';
@@ -2076,6 +2098,7 @@ function bindControls(){
     else if(role==='reload'){reload();}
     else if(role==='sprint'){if(posture!=='stand')setPosture('stand');sprinting=nextToggle(sprinting);$('btnSprint').classList.toggle('on',sprinting);sfx.hit();} // correr levanta
     else if(role==='weapon'){cycleWeapon();}
+    else if(role.startsWith('weapon:')){setWeapon(role.slice(7));sfx.reload();}
     else if(role==='grenade'){throwGrenade();}
     else if(role==='crouch'){if(me.alive)togglePosture('crouch');}
     else if(role==='prone'){if(me.alive)togglePosture('prone');}
@@ -2107,7 +2130,7 @@ function bindControls(){
     for(const t of e.changedTouches){
       const rec=touches.get(t.identifier); if(!rec)continue;
       if(rec.role==='joy')joyMove(t);
-      else if(rec.role==='look'){
+      else if(rec.role==='look'||rec.role==='fire'){ // arrastar no tiro gira a mira atirando
         const sens=aiming?.0023:.0042; // mirando gira mais devagar = mais precisao
         me.yaw-=(t.clientX-rec.lastX)*sens;
         me.pitch=clamp(me.pitch-(t.clientY-rec.lastY)*sens,-1.2,1.2);
