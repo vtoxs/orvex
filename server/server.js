@@ -6,6 +6,9 @@
 // Senha guardada só como hash scrypt com salt; sessão por token aleatório (hash guardado).
 // Aviso de atualização (v1.4): servidor informa versão mais nova + link do APK em /version.
 // Tela de entrada (v1.6): cliente abre em criar conta/entrar/convidado; protocolo de contas igual.
+// Cofre (v3.0): tela de personagem estilo inventario (categorias, grade
+// de itens com raridade, personagem grande a direita); so cliente,
+// look/protocolo iguais aos da v2.9, MIN segue 2.0.
 // Personagem por pecas (v2.9): cabelo/camiseta/calca/tenis/oculos separados
 // (modelo+cor de cada peca, tirar/colocar), base pros skins futuros.
 // Personagens V4 do Blender (v2.8): masculino/feminino humanizados aprovados;
@@ -61,9 +64,9 @@ const COUNTDOWN_MS = parseInt(process.env.ORVEX_COUNTDOWN_MS || '3000', 10);   /
 // Quem abrir o jogo com versão antiga vê o aviso com botão ATUALIZAR.
 // (Também dá pra trocar sem mexer no código, pelas variáveis de ambiente
 //  ORVEX_LATEST_APP_VERSION / ORVEX_UPDATE_URL / ORVEX_UPDATE_NOTES.)
-const LATEST_APP_VERSION = process.env.ORVEX_LATEST_APP_VERSION || '2.9';
-const UPDATE_URL = process.env.ORVEX_UPDATE_URL || 'https://github.com/vtoxs/orvex/releases/download/v2.9/ORVEX-v2.9.apk'; // <-- link do APK mais novo (preencher a cada entrega)
-const UPDATE_NOTES = process.env.ORVEX_UPDATE_NOTES || 'Personagem por pecas: cabelo, camiseta, calca, tenis e oculos separados, cada um com modelo e cor!';
+const LATEST_APP_VERSION = process.env.ORVEX_LATEST_APP_VERSION || '3.0';
+const UPDATE_URL = process.env.ORVEX_UPDATE_URL || 'https://github.com/vtoxs/orvex/releases/download/v3.0/ORVEX-v3.0.apk'; // <-- link do APK mais novo (preencher a cada entrega)
+const UPDATE_NOTES = process.env.ORVEX_UPDATE_NOTES || 'Novo Cofre: tela de personagem estilo inventario, com categorias, itens por raridade e o boneco grande do lado!';
 const MIN_APP_VERSION = process.env.ORVEX_MIN_APP_VERSION || '2.0'; // mapa novo: versao antiga atravessaria as casas, entao o aviso fica forte
 const MAP = 56;
 // Aparencia do personagem: listas fechadas (mesmos tamanhos do cliente), sem texto livre
@@ -574,7 +577,7 @@ const server = http.createServer((req, res) => {
       minApp: MIN_APP_VERSION, updateUrl: UPDATE_URL, notes: UPDATE_NOTES }));
   } else if (req.url === '/health') {
     res.writeHead(200, {'Content-Type':'application/json', 'Access-Control-Allow-Origin':'*'});
-    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '2.9', latestApp: LATEST_APP_VERSION,
+    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '3.0', latestApp: LATEST_APP_VERSION,
       rooms: rooms.size,
       accounts: Object.keys(db.accounts).length,
       queues: Object.fromEntries(Object.entries(queues).map(([m,q])=>[m,q.length])) }));
