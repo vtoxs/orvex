@@ -192,20 +192,53 @@
   #searchInfo{font-size:4vmin;color:#ffd9b8;font-weight:800;margin-top:2.5vmin;text-align:center;line-height:1.6}
   #searchMode{font-size:3.6vmin;color:#ffb37a;font-weight:900;margin-top:1vmin}
   #countBig{font-size:20vmin;font-weight:900;color:#ffb020;text-shadow:0 0 5vmin rgba(255,140,0,.6);line-height:1}
-  #creator{background:linear-gradient(90deg,rgba(5,8,14,.18) 0%,rgba(5,8,14,.30) 34%,rgba(5,8,14,.86) 52%,rgba(5,8,14,.96) 100%);justify-content:center;align-items:flex-end;padding:2vmin 3vw 2.5vmin 0}
-  #creator h2{font-size:6vmin;font-weight:900;letter-spacing:.05em;text-shadow:0 .4vmin 1vmin #000;margin-bottom:1vmin;width:63vw;text-align:center}
-  #crRows{width:63vw;max-height:58vh;overflow-y:auto;padding-right:1vmin;scrollbar-width:thin}
-  #crTabs{width:63vw;display:flex;gap:1.2vmin;flex-wrap:wrap;justify-content:center;margin-bottom:.6vmin}
-  .crTab{background:rgba(20,26,40,.9);border:.35vmin solid #3a4358;color:#c6cddc;font-weight:900;font-size:2.9vmin;padding:1.4vmin 2.4vmin;border-radius:2.4vmin}
-  .crTab.sel{border-color:#ff6a00;background:rgba(255,106,0,.35);color:#fff}
-  .crHint{font-size:2.5vmin;color:#9fb0c9;font-weight:700;margin-top:1.2vmin;text-align:center}
-  #creator .menuBtns{width:63vw;justify-content:center}
-  .crRow{display:flex;align-items:center;gap:1.4vmin;margin-top:1.3vmin;flex-wrap:wrap;justify-content:flex-start;max-width:63vw}
-  .crLabel{font-size:2.9vmin;font-weight:900;color:#ffb37a;min-width:17vmin;text-align:right}
-  .chip{background:rgba(20,26,40,.82);border:.35vmin solid #3a4358;color:#fff;font-weight:800;font-size:2.9vmin;padding:1.3vmin 2.2vmin;border-radius:2vmin}
-  .chip.sel{border-color:#ff6a00;background:rgba(255,106,0,.3)}
-  .swatch{width:6.4vmin;height:6.4vmin;border-radius:50%;border:.45vmin solid rgba(255,255,255,.35)}
-  .swatch.sel{border-color:#ffd23e;box-shadow:0 0 2vmin rgba(255,210,62,.8)}
+  /* ---------- COFRE (personagem estilo inventario, v3.0) ---------- */
+  #creator{display:block;background:linear-gradient(90deg,#0d0618 0%,#150a26 46%,#1d0f38 68%,rgba(29,15,56,.25) 82%,rgba(13,6,24,.05) 100%)}
+  #vaultTop{position:absolute;top:0;left:0;right:0;height:13vh;display:flex;align-items:center;gap:2.5vmin;padding:0 3vmin;background:linear-gradient(180deg,rgba(10,4,22,.96),rgba(10,4,22,.55) 78%,transparent);z-index:3}
+  #vaultTitle{font-size:6.4vmin;font-weight:900;letter-spacing:.22em;color:#fff;text-shadow:0 0 2.6vmin rgba(168,85,247,.85),0 .5vmin 1vmin #000}
+  #vaultTitle span{color:#c084fc}
+  #vaultSub{font-size:2.7vmin;font-weight:800;color:#cbb8ee;letter-spacing:.06em;margin-top:.4vmin}
+  #btnCreatorBack{margin-left:auto;font-size:3.8vmin;padding:2vmin 5.5vmin;background:linear-gradient(180deg,#a855f7,#7c3aed);box-shadow:0 .9vmin 0 #4c1d95,0 1.6vmin 3.5vmin rgba(0,0,0,.55)}
+  #vaultBody{position:absolute;top:13vh;left:0;right:0;bottom:0;display:flex;z-index:2}
+  #vaultCats{width:16.5vw;flex:none;display:flex;flex-direction:column;gap:1.4vmin;padding:2vmin 1.6vmin;background:linear-gradient(180deg,rgba(24,12,46,.92),rgba(13,6,24,.94));border-right:.35vmin solid rgba(168,85,247,.4)}
+  .vaultCat{position:relative;text-align:left;background:rgba(255,255,255,.05);border:.35vmin solid rgba(255,255,255,.14);color:#d9ccf5;font-weight:900;font-size:3.2vmin;padding:2.3vmin 2.4vmin;border-radius:1.6vmin;letter-spacing:.03em}
+  .vaultCat .vcIcon{margin-right:1.2vmin}
+  .vaultCat.sel{background:linear-gradient(90deg,rgba(168,85,247,.55),rgba(124,58,237,.28));border-color:#c084fc;color:#fff;box-shadow:0 0 2.4vmin rgba(168,85,247,.55),inset .7vmin 0 0 #e9d5ff}
+  .vaultCat .soon{display:block;font-size:2.2vmin;font-weight:800;color:#9d8bc4;letter-spacing:.14em;margin-top:.5vmin;text-transform:uppercase}
+  .vaultCat.sel .soon{color:#e9d5ff}
+  #vaultSubs{width:12.5vw;flex:none;display:flex;flex-direction:column;gap:1.3vmin;padding:2vmin 1.2vmin;background:rgba(16,8,32,.88);border-right:.35vmin solid rgba(168,85,247,.28);overflow-y:auto;scrollbar-width:none}
+  .vaultSub{position:relative;background:rgba(255,255,255,.05);border:.35vmin solid rgba(255,255,255,.13);border-radius:1.8vmin;color:#e6dcfb;font-weight:900;font-size:2.6vmin;padding:1.7vmin .6vmin 1.5vmin;text-align:center;line-height:1.15}
+  .vaultSub .vsIcon{display:block;font-size:5.2vmin;line-height:1.1;margin-bottom:.5vmin}
+  .vaultSub .vsCount{position:absolute;top:.7vmin;right:.7vmin;background:rgba(168,85,247,.85);color:#fff;font-size:2.1vmin;font-weight:900;border-radius:2vmin;padding:.25vmin 1.1vmin}
+  .vaultSub.sel{background:linear-gradient(180deg,rgba(168,85,247,.5),rgba(124,58,237,.3));border-color:#e9d5ff;color:#fff;box-shadow:0 0 2.4vmin rgba(168,85,247,.6)}
+  #vaultMain{width:39vw;flex:none;display:flex;flex-direction:column;padding:2vmin 2vmin 1.6vmin;background:linear-gradient(180deg,rgba(20,10,40,.82),rgba(12,5,26,.88))}
+  #vaultGridTitle{font-size:3.4vmin;font-weight:900;letter-spacing:.1em;color:#e9d5ff;margin-bottom:1.4vmin}
+  #vaultGrid{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:1.6vmin;align-content:start;overflow-y:auto;scrollbar-width:none;padding:.4vmin}
+  .vaultCard{position:relative;background:linear-gradient(180deg,#241243,#160a2e);border:.4vmin solid rgba(255,255,255,.16);border-radius:1.8vmin;padding:2.2vmin 1vmin 3.4vmin;text-align:center;color:#fff;overflow:hidden;min-height:19vh}
+  .vaultCard .viIcon{display:block;font-size:7.4vmin;line-height:1.15;filter:drop-shadow(0 .6vmin 1vmin rgba(0,0,0,.6))}
+  .vaultCard .viName{display:block;font-size:2.9vmin;font-weight:900;line-height:1.15;margin-top:.7vmin}
+  .vaultCard .viRarity{position:absolute;left:0;right:0;bottom:0;font-size:2.2vmin;font-weight:900;letter-spacing:.16em;text-transform:uppercase;padding:.75vmin 0;color:#0d0618}
+  .vaultCard.r-comum .viRarity{background:linear-gradient(90deg,#8b93a5,#c6cddc)}
+  .vaultCard.r-incomum .viRarity{background:linear-gradient(90deg,#16a34a,#4ade80)}
+  .vaultCard.r-raro .viRarity{background:linear-gradient(90deg,#2563eb,#38bdf8)}
+  .vaultCard.r-epico .viRarity{background:linear-gradient(90deg,#7c3aed,#c084fc)}
+  .vaultCard.r-lendario .viRarity{background:linear-gradient(90deg,#f59e0b,#fde68a)}
+  .vaultCard.sel{border-color:#fde68a;box-shadow:0 0 2.8vmin rgba(245,158,11,.65),inset 0 0 2.4vmin rgba(168,85,247,.35)}
+  .vaultCard .viEquipped{position:absolute;top:.8vmin;right:.8vmin;background:#f59e0b;color:#1a0f00;font-size:2vmin;font-weight:900;letter-spacing:.08em;border-radius:1.6vmin;padding:.35vmin 1.2vmin}
+  #vaultColors{margin-top:1.6vmin;background:rgba(10,4,22,.72);border:.35vmin solid rgba(168,85,247,.4);border-radius:1.8vmin;padding:1.5vmin 1.8vmin}
+  #vaultColorLabel{font-size:2.7vmin;font-weight:900;letter-spacing:.1em;color:#cbb8ee;margin-bottom:1.1vmin}
+  #vaultSwatches{display:flex;gap:1.3vmin;flex-wrap:wrap}
+  .vaultSwatch{width:6.6vmin;height:6.6vmin;border-radius:50%;border:.45vmin solid rgba(255,255,255,.35);flex:none}
+  .vaultSwatch.sel{border-color:#fde68a;box-shadow:0 0 2.2vmin rgba(245,158,11,.9);transform:scale(1.12)}
+  #vaultSoon{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vmin;text-align:center;color:#cbb8ee;font-weight:800;font-size:3.4vmin;line-height:1.5;padding:0 3vmin}
+  #vaultSoon .vsBig{font-size:11vmin}
+  #vaultPreview{flex:1;position:relative;touch-action:none;cursor:grab}
+  #vaultPreview:active{cursor:grabbing}
+  #vaultDragHint{position:absolute;top:1.6vh;left:50%;transform:translateX(-50%);font-size:2.6vmin;font-weight:800;color:#cbb8ee;background:rgba(13,6,24,.65);border-radius:2vmin;padding:.8vmin 2.2vmin;white-space:nowrap;pointer-events:none}
+  #btnSaveLook{position:absolute;left:50%;bottom:13.5vh;transform:translateX(-50%);background:linear-gradient(180deg,#f59e0b,#d97706);border:none;color:#1a0f00;font-weight:900;font-size:3.2vmin;padding:1.8vmin 4.5vmin;border-radius:2vmin;box-shadow:0 .8vmin 0 #92400e,0 1.4vmin 3vmin rgba(0,0,0,.5);white-space:nowrap}
+  #vaultItemTag{position:absolute;left:50%;bottom:3.2vh;transform:translateX(-50%);text-align:center;background:rgba(13,6,24,.82);border:.4vmin solid rgba(192,132,252,.75);border-radius:2vmin;padding:1.6vmin 3.4vmin;box-shadow:0 1vmin 3vmin rgba(0,0,0,.55);white-space:nowrap}
+  #vaultItemName{font-size:4vmin;font-weight:900;color:#fff;line-height:1.1}
+  #vaultItemMeta{font-size:2.7vmin;font-weight:800;color:#c084fc;letter-spacing:.12em;text-transform:uppercase;margin-top:.5vmin}
   /* ---------- AVISO DE ATUALIZAÇÃO (grande, impossível de não ver) ---------- */
   #updateNotice{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(5,8,14,.82);padding:3vmin}
   #updateCard{width:min(150vmin,94vw);max-height:94vh;overflow-y:auto;background:linear-gradient(165deg,#3a2108,#14100e 72%);border:.9vmin solid #ffb020;border-radius:4.5vmin;padding:5vmin 6vmin;text-align:center;box-shadow:0 0 9vmin rgba(255,150,0,.75),inset 0 0 5vmin rgba(255,106,0,.18)}
@@ -264,7 +297,7 @@
     <button class="smallBtn" id="btnEntryGuest">👤 ENTRAR COMO CONVIDADO</button>
   </div>
   <div id="entryMsg"></div>
-  <div id="entryVersion">ORVEX v2.9</div>
+  <div id="entryVersion">ORVEX v3.0</div>
 </div>
 
 <div id="menu" class="screen hidden">
@@ -278,7 +311,7 @@
   <div id="sideBtns">
     <button class="smallBtn sideBtn" id="btnAccount">👤 CONTA</button>
     <button class="smallBtn sideBtn" id="btnPass">🎟 PASSE</button>
-    <button class="smallBtn sideBtn" id="btnCreator">🧍 PERSONAGEM</button>
+    <button class="smallBtn sideBtn" id="btnCreator">🧰 COFRE</button>
   </div>
   <div id="menuPanel">
     <div class="logo menuLogo"><span class="o">O</span>RVEX</div>
@@ -305,7 +338,7 @@
   </div>
   <div id="accountStatus" class="hidden"></div>
   <div id="netStatus"></div>
-  <div id="version">ORVEX v2.9</div>
+  <div id="version">ORVEX v3.0</div>
 </div>
 
 <button id="updateChip" class="hidden">🔄 ATUALIZAR AGORA</button>
@@ -341,10 +374,24 @@
 </div>
 
 <div id="creator" class="screen hidden">
-  <h2>🧍 SEU PERSONAGEM</h2>
-  <div id="crTabs"></div>
-  <div id="crRows"></div>
-  <div class="menuBtns" style="margin-top:2.5vmin"><button class="bigBtn" id="btnCreatorBack">✔ PRONTO</button></div>
+  <div id="vaultTop">
+    <div><div id="vaultTitle">CO<span>FRE</span></div><div id="vaultSub">Seu personagem, suas peças</div></div>
+    <button class="bigBtn" id="btnCreatorBack">✔ PRONTO</button>
+  </div>
+  <div id="vaultBody">
+    <nav id="vaultCats"></nav>
+    <div id="vaultSubs"></div>
+    <div id="vaultMain">
+      <div id="vaultGridTitle">ESTILO</div>
+      <div id="vaultGrid"></div>
+      <div id="vaultColors"><div id="vaultColorLabel">COR</div><div id="vaultSwatches"></div></div>
+    </div>
+    <div id="vaultPreview">
+      <div id="vaultDragHint">↔ Arrasta pra girar o boneco</div>
+      <button id="btnSaveLook">💾 SALVAR LOOK</button>
+      <div id="vaultItemTag"><div id="vaultItemName">—</div><div id="vaultItemMeta">—</div></div>
+    </div>
+  </div>
 </div>
 
 <div id="account" class="screen hidden" style="background:radial-gradient(ellipse at 50% 30%,#241408,#0b0e14 75%)">
@@ -826,7 +873,7 @@ const SERVER=qs.get('server')||SERVER_URL;
    nova. Se a instalada for menor, mostra o aviso com botão ATUALIZAR.
    APP_VERSION é a versão DESTE aplicativo: trocar a cada nova versão. */
 /*__UPDATE_LOGIC_START__*/
-const APP_VERSION='2.9';
+const APP_VERSION='3.0';
 function cmpVersion(a,b){ // -1 se a<b, 0 se igual, 1 se a>b (ex.: '1.4' x '1.10')
   const pa=String(a).split('.'),pb=String(b).split('.');
   for(let i=0;i<Math.max(pa.length,pb.length);i++){
@@ -1046,9 +1093,9 @@ const HAIR_STYLES=['Curto','Raspado','Moicano','Longo','Rabo de cavalo','Coque',
 const HAIR_COLORS=[0x17181c,0x5a3a22,0xd9b45b,0xa84a24,0x2b6de0,0xe05aa0,0xe8e8ec,0x22c55e];
 const OUTFIT_COLORS=[0x17181d,0x2563eb,0x84cc16,0xec4899,0xdc2626,0x7c3aed]; // legado (look antigo)
 const PIECE_COLORS=[0x17181d,0x3a4356,0x2563eb,0x84cc16,0xec4899,0xdc2626,0x7c3aed,0xf59e0b,0xe8e8ec,0x6b4a2b];
-const SHIRT_STYLES=['Camiseta','Colete','Manga longa','Regata','Sem camiseta'];
-const PANTS_STYLES=['Cargo','Jeans','Bermuda','Shorts'];
-const SHOES_STYLES=['Bota','Tênis','Descalço'];
+const SHIRT_STYLES=['Moletom urbano','Colete','Manga longa','Regata','Sem camiseta'];
+const PANTS_STYLES=['Jogger cargo','Jeans','Bermuda','Shorts'];
+const SHOES_STYLES=['Tênis cano alto','Tênis','Descalço'];
 const GLASSES_STYLES=['Sem óculos','Óculos escuro','Óculos colorido'];
 const SKIN_TONES=[0xe8b48c,0xc98a5e,0x9c6540,0x6e4226]; // tons do modelo novo (o padrao e o aprovado)
 const LOOK_DEFAULT={g:'m',hair:0,hairColor:0,outfit:0,skin:1,glasses:0,
@@ -1149,10 +1196,10 @@ let gun,muzzle,lastSnapSend=0,respawnAt=0,previewMesh=null,previewStage=null,men
    corpo remoto e o proprio yaw de mira, SEM somar Math.PI. */
 function aimDirection(yaw){ return {x:-Math.sin(yaw||0),z:-Math.cos(yaw||0)}; }
 function modelYawForAim(yaw){ return yaw||0; }
-function characterProportions(fem){ // medidas reais dos modelos V4
+function characterProportions(fem){ // modelos V4 estilizados (v3.0): cabeca maior, ombro largo
   return fem
-    ? {shoulder:.182,hip:.100,chest:.174,waist:.126,arm:.048,leg:.084,head:.091,height:1.68}
-    : {shoulder:.205,hip:.102,chest:.198,waist:.156,arm:.056,leg:.088,head:.098,height:1.78};
+    ? {shoulder:.190,hip:.105,chest:.185,waist:.130,arm:.054,leg:.092,head:.106,height:1.70}
+    : {shoulder:.218,hip:.107,chest:.212,waist:.160,arm:.063,leg:.097,head:.114,height:1.80};
 }
 function walkPose(phase,move){ // move: 0 parado .. 1 correndo
   const m=Math.max(0,Math.min(1,move||0)), s=Math.sin(phase), c=Math.cos(phase);
@@ -1198,10 +1245,10 @@ function charPalette(team,look,partName){
   const isArm=/^arm/.test(partName||''), isShin=/_shin$/.test(partName||'');
   // --- camiseta (peca separada) ---
   const shirtBase=linColor(PIECE_COLORS[look.shirtColor]??PIECE_COLORS[0]);
-  const approvedShirt=look.shirt===0&&look.shirtColor===0; // visual V4 aprovado intacto
-  let shirt=approvedShirt?[.020,.020,.026]:shirtBase;
-  let jacket=approvedShirt?[.038,.050,.072]:shadeCol(shirtBase,.72);
-  let accent=approvedShirt?[.820,.200,.008]:shadeCol(shirtBase,1.9);
+  const defaultShirt=look.shirt===0&&look.shirtColor===0; // moletom urbano novo (v3.0)
+  let shirt=defaultShirt?[.055,.032,.110]:shirtBase;
+  let jacket=defaultShirt?[.110,.055,.210]:shadeCol(shirtBase,.72);
+  let accent=defaultShirt?[.900,.420,.020]:shadeCol(shirtBase,1.9);
   if(look.shirt===1){ shirt=skin; jacket=shirtBase; accent=shadeCol(shirtBase,1.9); } // colete aberto
   if(look.shirt===2){ jacket=shirtBase; } // manga longa
   if(look.shirt===3){ jacket=skin; } // regata: ombro de fora
@@ -1211,15 +1258,15 @@ function charPalette(team,look,partName){
   if(isArm&&(look.shirt===3||look.shirt===4)){ shirt=skin; jacket=skin; accent=skin; }
   // --- calca (peca separada) ---
   const pantsBase=look.pants===0&&look.pantsColor===1?null:linColor(PIECE_COLORS[look.pantsColor]??PIECE_COLORS[1]);
-  let cargo=pantsBase||[.135,.148,.170], cargoDark=pantsBase?shadeCol(pantsBase,.8):[.110,.120,.140],
-      cargoLight=pantsBase?shadeCol(pantsBase,1.3):[.185,.198,.220];
+  let cargo=pantsBase||[.070,.058,.125], cargoDark=pantsBase?shadeCol(pantsBase,.8):[.048,.040,.090],
+      cargoLight=pantsBase?shadeCol(pantsBase,1.3):[.115,.095,.190];
   if(look.pants===1&&!pantsBase){ cargo=linColor(0x2b4a7a); cargoDark=shadeCol(cargo,.75); cargoLight=shadeCol(cargo,1.35); }
   if(isShin&&(look.pants===2||look.pants===3)){ cargo=skin; cargoDark=skinShadow; cargoLight=skinLight; } // bermuda/shorts: canela de fora
   // --- tenis/bota (peca separada) ---
   const shoesBase=linColor(PIECE_COLORS[look.shoesColor]??PIECE_COLORS[0]);
-  let boot=look.shoes===0&&look.shoesColor===0?[.035,.033,.032]:shoesBase;
-  let bootSole=look.shoes===1?[.85,.85,.83]:[.055,.055,.058]; // tenis: sola branca
-  let bootLace=look.shoes===1?shadeCol(shoesBase,2.2):[.160,.160,.170];
+  let boot=look.shoes===0&&look.shoesColor===0?[.300,.140,.620]:shoesBase; // tenis cano alto roxo
+  let bootSole=look.shoes!==2?[.88,.88,.86]:[.055,.055,.058]; // sola branca grossa
+  let bootLace=look.shoes!==2?[.900,.900,.880]:[.160,.160,.170];
   if(look.shoes===2){ boot=skin; bootSole=skinShadow; bootLace=skin; } // descalco
   return {
     cargo,cargo_dark:cargoDark,cargo_light:cargoLight,
@@ -1407,6 +1454,90 @@ function applyHairStyle(hairMesh,headGroup,look,fem){
     addOn(SPH,0,.335,.075,.062,.062,.062,0,0); }
   // hs===0: cabelo original aprovado, sem transformacao
 }
+
+/* Remodelagem v3.0: proporcoes estilizadas de jogo mobile (cabeca maior,
+   ombros largos, membros mais grossos), rosto expressivo (sobrancelha,
+   sorriso, blush no feminino), cabelo espetado e detalhe urbano
+   (corrente dourada com pingente). Original, sem copiar skin existente. */
+function stylizeCharacter(nodes,look,fem){
+  const scaleMesh=(name,sx,sy,sz)=>{ const m=nodes[name]&&nodes[name].userData.mesh;
+    if(m)m.scale.set(m.scale.x*sx,m.scale.y*sy,m.scale.z*sz); };
+  scaleMesh('head',1.16,1.16,1.16);
+  scaleMesh('hair',1.16,1.16,1.16);
+  scaleMesh('sunglasses',1.16,1.16,1.16);
+  scaleMesh('torso',1.10,1.02,1.10);
+  for(const n of ['armL_upper','armL_forearm','armR_upper','armR_forearm'])scaleMesh(n,1.14,1,1.14);
+  for(const n of ['legL_thigh','legL_shin','legR_thigh','legR_shin'])scaleMesh(n,1.10,1,1.10);
+  const head=nodes.head, torso=nodes.torso;
+  const BOX=charGeo('box',()=>new THREE.BoxGeometry(1,1,1));
+  const SPH=charGeo('sph',()=>new THREE.SphereGeometry(1,14,10));
+  const CONE=charGeo('cone',()=>new THREE.ConeGeometry(1,1,10));
+  const TORUS=charGeo('torus',()=>new THREE.TorusGeometry(1,.16,8,24));
+  function add(parent,geo,mat,x,y,z,sx,sy,sz,rx,ry,rz){
+    const m=new THREE.Mesh(geo,mat); m.position.set(x,y,z); m.scale.set(sx,sy,sz);
+    if(rx)m.rotation.x=rx; if(ry)m.rotation.y=ry; if(rz)m.rotation.z=rz;
+    m.userData.styleAddon=true; parent.add(m); return m;
+  }
+  // rosto expressivo: sobrancelhas marcadas + sorriso (frente = -Z)
+  const browMat=charMat(HAIR_COLORS[look.hairColor]??HAIR_COLORS[0]);
+  add(head,BOX,browMat,-.040,.212,-.104,.048,.009,.012,0,0,.28);
+  add(head,BOX,browMat,.040,.212,-.104,.048,.009,.012,0,0,-.28);
+  const smile=add(head,TORUS,charMat(0x7a2e22),0,.098,-.106,.024,.024,.024,0,0,Math.PI);
+  smile.geometry=charGeo('smile',()=>new THREE.TorusGeometry(1,.18,6,16,Math.PI));
+  if(fem){ const blush=charMat(0xe88ca0);
+    add(head,SPH,blush,-.064,.118,-.088,.020,.011,.007);
+    add(head,SPH,blush,.064,.118,-.088,.020,.011,.007);
+  }
+  // cabelo espetado (estilo padrao e moicano ganham espetos)
+  if(look.hair===0||look.hair===2){
+    const hairMat=charMat(HAIR_COLORS[look.hairColor]??HAIR_COLORS[0]);
+    const spikes=[[-.075,.285,-.01,-.55],[-.045,.325,-.035,-.3],[-.015,.345,-.045,-.1],
+      [.015,.345,-.045,.1],[.045,.325,-.035,.3],[.075,.285,-.01,.55],[0,.335,.035,0]];
+    for(const [x,y,z,rz] of spikes)
+      add(head,CONE,hairMat,x,y,z,.030,fem?.085:.105,.030,-.18,0,rz);
+  }
+  // roupa nova: capuz, ziper, bolso canguru e faixa na manga (moletom/manga longa)
+  if(look.shirt===0||look.shirt===2){
+    const cloth=charMat(look.shirtColor===0?0x2a1450:PIECE_COLORS[look.shirtColor]);
+    const stripe=charMat(0xff7a1a);
+    add(torso,SPH,cloth,0,.455,.105,.115,.085,.075,.35,0,0); // capuz atras do pescoco
+    add(torso,BOX,stripe,0,.235,-.163,.018,.300,.014); // ziper frontal
+    add(torso,BOX,cloth,0,.085,-.150,.150,.085,.045,.12,0,0); // bolso canguru
+    for(const arm of [nodes.armL_upper,nodes.armR_upper])
+      add(arm,TORUS,stripe,0,-.150,0,.078,.078,.078,Math.PI/2,0,0); // faixa na manga
+  }
+  // jogger: faixa lateral e joelheira
+  if(look.pants===0||look.pants===1){
+    const stripe=charMat(0xff7a1a), patch=charMat(0x17102b);
+    add(nodes.legL_thigh,BOX,stripe,.098,-.240,0,.016,.360,.070);
+    add(nodes.legR_thigh,BOX,stripe,-.098,-.240,0,.016,.360,.070);
+    add(nodes.legL_shin,BOX,patch,0,-.060,-.082,.105,.120,.030);
+    add(nodes.legR_shin,BOX,patch,0,-.060,-.082,.105,.120,.030);
+  }
+  // tenis chunky: sola grossa branca + detalhe laranja
+  if(look.shoes!==2){
+    const sole=charMat(0xf2f2ee), stripe=charMat(0xff7a1a);
+    for(const shin of [nodes.legL_shin,nodes.legR_shin]){
+      add(shin,BOX,sole,0,-.505,-.055,.125,.050,.260);
+      add(shin,BOX,stripe,0,-.475,-.150,.128,.022,.070);
+    }
+  }
+  // detalhe urbano: corrente dourada com pingente no peito
+  if(look.shirt!==4){
+    const gold=charMat(0xd9a441);
+    add(torso,TORUS,gold,0,.375,-.105,.085,.085,.085,1.15,0,0);
+    add(torso,BOX,gold,0,.285,-.155,.030,.040,.012,0,0,.2);
+  }
+  // funde os enfeites por parte do corpo (1 malha por parte, leve no A16)
+  const byParent=new Map();
+  for(const grp of Object.values(nodes))
+    for(const m of [...grp.children])
+      if(m.userData.styleAddon){
+        if(!byParent.has(grp))byParent.set(grp,new THREE.Group());
+        byParent.get(grp).add(m);
+      }
+  for(const [grp,holder] of byParent)grp.add(mergeWeapon(holder));
+}
 function makePlayerMesh(team,name,look){
   look=normalizeLook(look||myLook);
   const fem=look.g==='f', g=fem?'f':'m';
@@ -1431,6 +1562,7 @@ function makePlayerMesh(team,name,look){
   if(look.hair>=HAIR_STYLES.length-1)nodes.hair.visible=false; // sem cabelo
   else applyHairStyle(nodes.hair.userData.mesh,head,look,fem);
   nodes.sunglasses.visible=(look.glasses|0)>0;
+  stylizeCharacter(nodes,look,fem);
   // armas nas maos: presas ao tronco, apontadas pra frente (-Z)
   const weapons=makeWeapons(team);
   weapons.rifle.position.set(.07,.38,-.28); weapons.rifle.rotation.set(.04,.05,0); weapons.rifle.scale.setScalar(.78);
@@ -2094,10 +2226,10 @@ function loop(){
   requestAnimationFrame(loop);
   const dt=Math.min(clock.getDelta(),.05);
   if(phase==='playing')step(dt);
-  else if(phase==='creator'){ // previa de frente, girando devagar de um lado pro outro
-    const dist=4.5,aspect=innerWidth/Math.max(1,innerHeight);
-    const px=-.55*Math.tan(camera.fov*Math.PI/360)*aspect*dist; // centro em ~22% da largura
-    if(previewMesh){previewMesh.rotation.y=Math.PI+Math.sin(performance.now()*.00055)*.62;
+  else if(phase==='creator'){ // cofre: personagem grande a direita, girando devagar
+    const dist=3.2,aspect=innerWidth/Math.max(1,innerHeight);
+    const px=.68*Math.tan(camera.fov*Math.PI/360)*aspect*dist; // centro em ~84% da largura (meio da previa)
+    if(previewMesh){previewMesh.rotation.y=Math.PI+vaultYaw+(vaultDrag?0:Math.sin(performance.now()*.00055)*.18);
       previewMesh.position.x=px;animatePlayerMesh(previewMesh,0,dt,false);}
     if(previewStage)previewStage.position.x=px;
     camera.position.set(0,1.58,49+dist); camera.lookAt(0,1.2,49); camera.rotation.z=0;
@@ -2249,22 +2381,22 @@ function clearPreview(){
   if(previewMesh){scene.remove(previewMesh);previewMesh=null;}
   if(previewStage){scene.remove(previewStage);previewStage=null;}
 }
-function makeStage(){ // palco limpo: fundo grande (mapa nao vaza), plataforma e luz de frente
+function makeStage(vault){ // palco limpo: fundo grande (mapa nao vaza), plataforma e luz de frente
   const stage=new THREE.Group();
   const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(9,5.6),
-    new THREE.MeshBasicMaterial({color:0x1c2739}));
+    new THREE.MeshBasicMaterial({color:vault?0x1d0f38:0x1c2739}));
   backdrop.position.set(0,2.2,-2.3); stage.add(backdrop);
   const glow=new THREE.Mesh(new THREE.CircleGeometry(1.9,32),
-    new THREE.MeshBasicMaterial({color:0x2e425f}));
+    new THREE.MeshBasicMaterial({color:vault?0x4c1d95:0x2e425f}));
   glow.position.set(0,1.55,-2.28); stage.add(glow); // halo atras do personagem
   const accent=new THREE.Mesh(new THREE.BoxGeometry(9,.07,.05),
-    new THREE.MeshBasicMaterial({color:0xff6a00}));
+    new THREE.MeshBasicMaterial({color:vault?0xa855f7:0xff6a00}));
   accent.position.set(0,.02,-2.28); stage.add(accent);
   const platform=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.28,.1,28),
-    new THREE.MeshLambertMaterial({color:0x3a4763}));
+    new THREE.MeshLambertMaterial({color:vault?0x2a1b47:0x3a4763}));
   platform.position.y=.05; stage.add(platform);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(1.15,.03,8,40),
-    new THREE.MeshBasicMaterial({color:0xff6a00}));
+    new THREE.MeshBasicMaterial({color:vault?0xc084fc:0xff6a00}));
   ring.rotation.x=Math.PI/2; ring.position.y=.11; stage.add(ring);
   const key=new THREE.PointLight(0xfff1dd,2.4,16); key.position.set(1.4,3.1,3.6); stage.add(key);
   const fill=new THREE.PointLight(0xd6e6ff,1.5,14); fill.position.set(-2.4,2.1,3.2); stage.add(fill);
@@ -2273,7 +2405,7 @@ function makeStage(){ // palco limpo: fundo grande (mapa nao vaza), plataforma e
 }
 function refreshPreview(){
   clearPreview();
-  previewStage=makeStage();
+  previewStage=makeStage(true);
   previewStage.position.set(-3.4,0,49);
   scene.add(previewStage);
   previewMesh=makePlayerMesh('blue','',myLook);
@@ -2283,62 +2415,116 @@ function refreshPreview(){
   const sp=previewMesh.userData.nameSprite;
   if(sp)sp.visible=false; // sem placa de nome na previa
 }
-let crTab='corpo';
-const CR_TABS=[['corpo','🧍 Corpo'],['cabelo','💇 Cabelo'],['camiseta','👕 Camiseta'],
-  ['calca','👖 Calça'],['tenis','👟 Tênis'],['oculos','🕶 Óculos'],['cores','🎨 Cores']];
+/*__VAULT_START__*/
+/* Cofre (v3.0): categorias a esquerda, subcategorias com contador,
+   grade de itens com faixa de raridade e personagem grande a direita.
+   So Moda funcional por enquanto; resto "em breve". Todas as opcoes da
+   v2.9 continuam aqui (pecas, cores, sem cabelo, masculino/feminino). */
+let vaultCat='moda', crTab='corpo', vaultYaw=0, vaultDrag=null;
+const VAULT_CATS=[['moda','👕','Estilo'],['emote','💃','Expressões'],['postura','🧍','Postura'],
+  ['colecao','🏆','Coleção'],['perfil','🪪','Perfil'],['outros','🎒','Extras']];
+const PIECE_COLOR_NAMES=['Preto','Cinza','Azul','Verde','Rosa','Vermelho','Roxo','Laranja','Branco','Marrom'];
+const HAIR_COLOR_NAMES=['Preto','Castanho','Loiro','Ruivo','Azul','Rosa','Branco','Verde'];
+const SKIN_NAMES=['Tom claro','Tom médio','Tom moreno','Tom escuro'];
+const RARITIES=[['comum','Comum'],['incomum','Incomum'],['raro','Raro'],['epico','Épico'],['lendario','Lendário']];
+function itemRarity(i,total){ // faixa colorida: ultimo item tende a ser o mais raro
+  if(total<=2)return RARITIES[i===0?0:1];
+  const t=i/(total-1);
+  return RARITIES[t<.22?0:t<.45?1:t<.68?2:t<.88?3:4];
+}
+const VAULT_SUBS=[
+  {id:'corpo',icon:'🧍',label:'Corpo',items:['Masculino','Feminino'],icons:['👨','👩'],
+   get:()=>myLook.g==='f'?1:0,set:i=>myLook.g=i?'f':'m',
+   colorLabel:'TOM DE PELE',colors:SKIN_TONES,colorNames:SKIN_NAMES,
+   getColor:()=>myLook.skin,setColor:i=>myLook.skin=i},
+  {id:'cabelo',icon:'💇',label:'Cabelo',items:HAIR_STYLES,icons:['💇','✂️','🔥','💁','🎀','🧁','🚫'],
+   get:()=>myLook.hair,set:i=>myLook.hair=i,
+   colorLabel:'COR DO CABELO',colors:HAIR_COLORS,colorNames:HAIR_COLOR_NAMES,
+   getColor:()=>myLook.hairColor,setColor:i=>myLook.hairColor=i},
+  {id:'oculos',icon:'🕶️',label:'Rosto',items:GLASSES_STYLES,icons:['🚫','🕶️','😎'],
+   get:()=>myLook.glasses,set:i=>myLook.glasses=i,
+   colorLabel:'COR DO ÓCULOS COLORIDO',colors:PIECE_COLORS,colorNames:PIECE_COLOR_NAMES,
+   getColor:()=>myLook.glassesColor,setColor:i=>myLook.glassesColor=i},
+  {id:'camiseta',icon:'👕',label:'Camiseta',items:SHIRT_STYLES,icons:['👕','🦺','🧥','🎽','🚫'],
+   get:()=>myLook.shirt,set:i=>myLook.shirt=i,
+   colorLabel:'COR DA CAMISETA',colors:PIECE_COLORS,colorNames:PIECE_COLOR_NAMES,
+   getColor:()=>myLook.shirtColor,setColor:i=>myLook.shirtColor=i},
+  {id:'calca',icon:'👖',label:'Calça',items:PANTS_STYLES,icons:['👖','👖','🩳','🩳'],
+   get:()=>myLook.pants,set:i=>myLook.pants=i,
+   colorLabel:'COR DA CALÇA',colors:PIECE_COLORS,colorNames:PIECE_COLOR_NAMES,
+   getColor:()=>myLook.pantsColor,setColor:i=>myLook.pantsColor=i},
+  {id:'tenis',icon:'👟',label:'Tênis',items:SHOES_STYLES,icons:['🥾','👟','🦶'],
+   get:()=>myLook.shoes,set:i=>myLook.shoes=i,
+   colorLabel:'COR DO TÊNIS',colors:PIECE_COLORS,colorNames:PIECE_COLOR_NAMES,
+   getColor:()=>myLook.shoesColor,setColor:i=>myLook.shoesColor=i},
+];
+function vaultSub(){ return VAULT_SUBS.find(x=>x.id===crTab)||VAULT_SUBS[0]; }
 function buildCreator(){
   myLook=normalizeLook(myLook);
-  const tabs=$('crTabs'); tabs.innerHTML='';
-  for(const [id,label] of CR_TABS){
+  const cats=$('vaultCats'); cats.innerHTML='';
+  for(const [id,icon,label] of VAULT_CATS){
     const b=document.createElement('button');
-    b.className='crTab'+(id===crTab?' sel':''); b.textContent=label;
-    b.onclick=()=>{crTab=id;buildCreator();sfx.hit();};
-    tabs.appendChild(b);
+    b.className='vaultCat'+(id===vaultCat?' sel':'');
+    b.innerHTML='<span class="vcIcon">'+icon+'</span>'+label+(id==='moda'?'':'<span class="soon">Em breve</span>');
+    b.onclick=()=>{vaultCat=id;buildCreator();sfx.hit();};
+    cats.appendChild(b);
   }
-  const rows=$('crRows'); rows.innerHTML='';
-  function row(label,items,sel,onPick,isSwatch){
-    const div=document.createElement('div'); div.className='crRow';
-    const lab=document.createElement('div'); lab.className='crLabel'; lab.textContent=label; div.appendChild(lab);
-    items.forEach((it,i)=>{
+  const subs=$('vaultSubs'); subs.innerHTML='';
+  for(const sub of VAULT_SUBS){
+    const b=document.createElement('button');
+    b.className='vaultSub'+(sub.id===crTab&&vaultCat==='moda'?' sel':'');
+    b.innerHTML='<span class="vsCount">'+sub.items.length+'</span><span class="vsIcon">'+sub.icon+'</span>'+sub.label;
+    b.onclick=()=>{crTab=sub.id;vaultCat='moda';buildCreator();sfx.hit();};
+    subs.appendChild(b);
+  }
+  const sub=vaultSub(), grid=$('vaultGrid'), colorsBox=$('vaultColors');
+  grid.innerHTML='';
+  if(vaultCat!=='moda'){
+    const cat=VAULT_CATS.find(c=>c[0]===vaultCat);
+    $('vaultGridTitle').textContent=cat[2].toUpperCase();
+    grid.style.display='none'; colorsBox.style.display='none';
+    let soon=$('vaultSoon');
+    if(!soon){ soon=document.createElement('div'); soon.id='vaultSoon'; $('vaultMain').appendChild(soon); }
+    soon.style.display='flex';
+    soon.innerHTML='<div class="vsBig">'+cat[1]+'</div><div>'+cat[2]+' chega em breve!<br>Por enquanto monta seu visual em <b>Estilo</b>.</div>';
+  }else{
+    const soon=$('vaultSoon'); if(soon)soon.style.display='none';
+    grid.style.display='grid'; colorsBox.style.display='block';
+    $('vaultGridTitle').textContent='ESTILO · '+sub.label.toUpperCase();
+    const sel=sub.get();
+    sub.items.forEach((name,i)=>{
+      const [rId,rLabel]=itemRarity(i,sub.items.length);
       const b=document.createElement('button');
-      b.className=(isSwatch?'swatch':'chip')+(i===sel?' sel':'');
-      if(isSwatch)b.style.background='#'+it.toString(16).padStart(6,'0');
-      else b.textContent=it;
-      b.onclick=()=>{onPick(i);myLook=normalizeLook(myLook);saveLook();buildCreator();refreshPreview();sfx.hit();};
-      div.appendChild(b);
+      b.className='vaultCard r-'+rId+(i===sel?' sel':'');
+      b.innerHTML=(i===sel?'<span class="viEquipped">✔ EQUIPADO</span>':'')+
+        '<span class="viIcon">'+(sub.icons[i]||sub.icon)+'</span>'+
+        '<span class="viName">'+name+'</span>'+
+        '<span class="viRarity">'+rLabel+'</span>';
+      b.onclick=()=>{sub.set(i);myLook=normalizeLook(myLook);saveLook();buildCreator();refreshPreview();sfx.hit();};
+      grid.appendChild(b);
     });
-    rows.appendChild(div);
+    $('vaultColorLabel').textContent=sub.colorLabel;
+    const sw=$('vaultSwatches'); sw.innerHTML='';
+    sub.colors.forEach((c,i)=>{
+      const b=document.createElement('button');
+      b.className='vaultSwatch'+(i===sub.getColor()?' sel':'');
+      b.style.background='#'+c.toString(16).padStart(6,'0');
+      b.title=sub.colorNames[i]||'';
+      b.onclick=()=>{sub.setColor(i);myLook=normalizeLook(myLook);saveLook();buildCreator();refreshPreview();sfx.hit();};
+      sw.appendChild(b);
+    });
   }
-  function hint(text){ const d=document.createElement('div'); d.className='crHint'; d.textContent=text; rows.appendChild(d); }
-  if(crTab==='corpo'){
-    row('Gênero',['👨 Masculino','👩 Feminino'],myLook.g==='f'?1:0,i=>myLook.g=i?'f':'m');
-    row('Pele',SKIN_TONES,myLook.skin,i=>myLook.skin=i,true);
-    hint('Cada peça tem sua aba: cabelo, camiseta, calça, tênis e óculos. Dá pra tirar e trocar peça por peça.');
-  }else if(crTab==='cabelo'){
-    row('Cabelo',HAIR_STYLES,myLook.hair,i=>myLook.hair=i);
-    row('Cor',HAIR_COLORS,myLook.hairColor,i=>myLook.hairColor=i,true);
-  }else if(crTab==='camiseta'){
-    row('Modelo',SHIRT_STYLES,myLook.shirt,i=>myLook.shirt=i);
-    row('Cor',PIECE_COLORS,myLook.shirtColor,i=>myLook.shirtColor=i,true);
-  }else if(crTab==='calca'){
-    row('Modelo',PANTS_STYLES,myLook.pants,i=>myLook.pants=i);
-    row('Cor',PIECE_COLORS,myLook.pantsColor,i=>myLook.pantsColor=i,true);
-  }else if(crTab==='tenis'){
-    row('Modelo',SHOES_STYLES,myLook.shoes,i=>myLook.shoes=i);
-    row('Cor',PIECE_COLORS,myLook.shoesColor,i=>myLook.shoesColor=i,true);
-  }else if(crTab==='oculos'){
-    row('Modelo',GLASSES_STYLES,myLook.glasses,i=>myLook.glasses=i);
-    row('Cor',PIECE_COLORS,myLook.glassesColor,i=>myLook.glassesColor=i,true);
-    hint('A cor vale pro óculos colorido.');
-  }else{ // cores: tudo num lugar so
-    row('Pele',SKIN_TONES,myLook.skin,i=>myLook.skin=i,true);
-    row('Cabelo',HAIR_COLORS,myLook.hairColor,i=>myLook.hairColor=i,true);
-    row('Camiseta',PIECE_COLORS,myLook.shirtColor,i=>myLook.shirtColor=i,true);
-    row('Calça',PIECE_COLORS,myLook.pantsColor,i=>myLook.pantsColor=i,true);
-    row('Tênis',PIECE_COLORS,myLook.shoesColor,i=>myLook.shoesColor=i,true);
-    row('Óculos',PIECE_COLORS,myLook.glassesColor,i=>myLook.glassesColor=i,true);
-  }
+  const pv=$('vaultPreview');
+  pv.onpointerdown=e=>{ if(e.target.id==='btnSaveLook')return;
+    vaultDrag={id:e.pointerId,x:e.clientX}; pv.setPointerCapture&&pv.setPointerCapture(e.pointerId); };
+  pv.onpointermove=e=>{ if(!vaultDrag||e.pointerId!==vaultDrag.id)return;
+    vaultYaw+=(e.clientX-vaultDrag.x)*.012; vaultDrag.x=e.clientX; };
+  pv.onpointerup=pv.onpointercancel=()=>{ vaultDrag=null; };
+  const selIdx=sub.get(), [rId,rLabel]=itemRarity(selIdx,sub.items.length);
+  $('vaultItemName').textContent=sub.items[selIdx];
+  $('vaultItemMeta').textContent=sub.label+' · '+rLabel+' · '+(sub.colorNames[sub.getColor()]||'');
 }
+/*__VAULT_END__*/
 function clearMenuPreview(){
   if(menuMesh){scene.remove(menuMesh);menuMesh=null;}
   if(menuStage){scene.remove(menuStage);menuStage=null;}
@@ -2504,6 +2690,10 @@ function init(){
   $('btnCreator').onclick=()=>{audio();showCreator();};
   $('btnCreatorBack').onclick=()=>{saveLook();clearPreview();showMenu();
     if(authToken)connect(()=>ensureAuth(()=>send({t:'saveProgress',look:myLook})),true);}; // personagem salva na conta
+  $('btnSaveLook').onclick=()=>{ audio(); saveLook();
+    if(authToken)connect(()=>ensureAuth(()=>send({t:'saveProgress',look:myLook})),true);
+    const b=$('btnSaveLook'); b.textContent='✔ LOOK SALVO!';
+    setTimeout(()=>{b.textContent='💾 SALVAR LOOK';},1600); sfx.hit(); };
   $('btnPass').onclick=()=>{hideAll();$('pass').classList.remove('hidden');};
   $('btnPassBack').onclick=showMenu;
   $('btnStart').onclick=()=>send({t:'start'});
