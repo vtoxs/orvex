@@ -6,6 +6,11 @@
 // Senha guardada só como hash scrypt com salt; sessão por token aleatório (hash guardado).
 // Aviso de atualização (v1.4): servidor informa versão mais nova + link do APK em /version.
 // Tela de entrada (v1.6): cliente abre em criar conta/entrar/convidado; protocolo de contas igual.
+// Conjunto Ninja Neon (v3.1): skin ninja futurista original por pecas
+// (coque prateado/mascara/armadura/jogger/tenis neon), areas do Cofre.
+// Conjunto Oni Carmesim (v3.1): skin samurai/oni original por pecas
+// (mascara/quimono/bombacha/tabi/coque ronin), cada uma na sua area do
+// Cofre; mask/maskColor aditivos, look antigo abre igual, MIN segue 2.0.
 // Cofre (v3.0): tela de personagem estilo inventario (categorias, grade
 // de itens com raridade, personagem grande a direita); so cliente,
 // look/protocolo iguais aos da v2.9, MIN segue 2.0.
@@ -64,19 +69,21 @@ const COUNTDOWN_MS = parseInt(process.env.ORVEX_COUNTDOWN_MS || '3000', 10);   /
 // Quem abrir o jogo com versão antiga vê o aviso com botão ATUALIZAR.
 // (Também dá pra trocar sem mexer no código, pelas variáveis de ambiente
 //  ORVEX_LATEST_APP_VERSION / ORVEX_UPDATE_URL / ORVEX_UPDATE_NOTES.)
-const LATEST_APP_VERSION = process.env.ORVEX_LATEST_APP_VERSION || '3.0';
-const UPDATE_URL = process.env.ORVEX_UPDATE_URL || 'https://github.com/vtoxs/orvex/releases/download/v3.0/ORVEX-v3.0.apk'; // <-- link do APK mais novo (preencher a cada entrega)
-const UPDATE_NOTES = process.env.ORVEX_UPDATE_NOTES || 'Novo Cofre: tela de personagem estilo inventario, com categorias, itens por raridade e o boneco grande do lado!';
+const LATEST_APP_VERSION = process.env.ORVEX_LATEST_APP_VERSION || '3.1';
+const UPDATE_URL = process.env.ORVEX_UPDATE_URL || 'https://github.com/vtoxs/orvex/releases/download/v3.1/ORVEX-v3.1.apk'; // <-- link do APK mais novo (preencher a cada entrega)
+const UPDATE_NOTES = process.env.ORVEX_UPDATE_NOTES || 'Novas skins Oni Carmesim e Ninja Neon no Cofre, peca por peca nas areas certas!';
 const MIN_APP_VERSION = process.env.ORVEX_MIN_APP_VERSION || '2.0'; // mapa novo: versao antiga atravessaria as casas, entao o aviso fica forte
 const MAP = 56;
 // Aparencia do personagem: listas fechadas (mesmos tamanhos do cliente), sem texto livre
 // v2.9: pecas separadas (cabelo/camiseta/calca/tenis/oculos, modelo+cor
 // de cada uma), prontas pra skins futuras. Campos aditivos: cliente
 // antigo ignora, look antigo migra (outfit vira cor da camiseta).
-const LOOK_LIMITS = { hair: 7, hairColor: 8, outfit: 6, skin: 4, glasses: 3,
-  shirt: 5, shirtColor: 10, pants: 4, pantsColor: 10, shoes: 3, shoesColor: 10, glassesColor: 10 };
+const LOOK_LIMITS = { hair: 9, hairColor: 8, outfit: 6, skin: 4, glasses: 3,
+  shirt: 7, shirtColor: 10, pants: 6, pantsColor: 10, shoes: 5, shoesColor: 10, glassesColor: 10,
+  mask: 3, maskColor: 10 };
 const LOOK_DEFAULTS = { hair: 0, hairColor: 0, outfit: 0, skin: 1, glasses: 0,
-  shirt: 0, shirtColor: 0, pants: 0, pantsColor: 1, shoes: 0, shoesColor: 0, glassesColor: 5 };
+  shirt: 0, shirtColor: 0, pants: 0, pantsColor: 1, shoes: 0, shoesColor: 0, glassesColor: 5,
+  mask: 0, maskColor: 9 };
 function sanitizeLook(l){
   l = (l && typeof l === 'object') ? l : {};
   const idx = (v, n, d) => { v = parseInt(v, 10); return Number.isFinite(v) ? clamp(v, 0, n - 1) : d; };
@@ -577,7 +584,7 @@ const server = http.createServer((req, res) => {
       minApp: MIN_APP_VERSION, updateUrl: UPDATE_URL, notes: UPDATE_NOTES }));
   } else if (req.url === '/health') {
     res.writeHead(200, {'Content-Type':'application/json', 'Access-Control-Allow-Origin':'*'});
-    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '3.0', latestApp: LATEST_APP_VERSION,
+    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '3.1', latestApp: LATEST_APP_VERSION,
       rooms: rooms.size,
       accounts: Object.keys(db.accounts).length,
       queues: Object.fromEntries(Object.entries(queues).map(([m,q])=>[m,q.length])) }));
