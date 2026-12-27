@@ -297,7 +297,7 @@
     <button class="smallBtn" id="btnEntryGuest">👤 ENTRAR COMO CONVIDADO</button>
   </div>
   <div id="entryMsg"></div>
-  <div id="entryVersion">ORVEX v3.0</div>
+  <div id="entryVersion">ORVEX v3.1</div>
 </div>
 
 <div id="menu" class="screen hidden">
@@ -338,7 +338,7 @@
   </div>
   <div id="accountStatus" class="hidden"></div>
   <div id="netStatus"></div>
-  <div id="version">ORVEX v3.0</div>
+  <div id="version">ORVEX v3.1</div>
 </div>
 
 <button id="updateChip" class="hidden">🔄 ATUALIZAR AGORA</button>
@@ -873,7 +873,7 @@ const SERVER=qs.get('server')||SERVER_URL;
    nova. Se a instalada for menor, mostra o aviso com botão ATUALIZAR.
    APP_VERSION é a versão DESTE aplicativo: trocar a cada nova versão. */
 /*__UPDATE_LOGIC_START__*/
-const APP_VERSION='3.0';
+const APP_VERSION='3.1';
 function cmpVersion(a,b){ // -1 se a<b, 0 se igual, 1 se a>b (ex.: '1.4' x '1.10')
   const pa=String(a).split('.'),pb=String(b).split('.');
   for(let i=0;i<Math.max(pa.length,pb.length);i++){
@@ -1089,17 +1089,19 @@ const HIP_FOV=72; // zoom da mira depende da arma (sniper aproxima muito)
 /* Catalogo de pecas (v2.9): cada peca e um item separado e trocavel
    (cabelo/camiseta/calca/tenis/oculos), pronta pra virar skin depois:
    skin nova = nova opcao numa destas listas + cor, sem mexer no resto. */
-const HAIR_STYLES=['Curto','Raspado','Moicano','Longo','Rabo de cavalo','Coque','Sem cabelo'];
+const HAIR_STYLES=['Curto','Raspado','Moicano','Longo','Rabo de cavalo','Coque','Sem cabelo','Coque do Ronin Carmesim','Coque Prateado do Ninja Neon'];
 const HAIR_COLORS=[0x17181c,0x5a3a22,0xd9b45b,0xa84a24,0x2b6de0,0xe05aa0,0xe8e8ec,0x22c55e];
 const OUTFIT_COLORS=[0x17181d,0x2563eb,0x84cc16,0xec4899,0xdc2626,0x7c3aed]; // legado (look antigo)
 const PIECE_COLORS=[0x17181d,0x3a4356,0x2563eb,0x84cc16,0xec4899,0xdc2626,0x7c3aed,0xf59e0b,0xe8e8ec,0x6b4a2b];
-const SHIRT_STYLES=['Moletom urbano','Colete','Manga longa','Regata','Sem camiseta'];
-const PANTS_STYLES=['Jogger cargo','Jeans','Bermuda','Shorts'];
-const SHOES_STYLES=['Tênis cano alto','Tênis','Descalço'];
+const SHIRT_STYLES=['Moletom urbano','Colete','Manga longa','Regata','Sem camiseta','Quimono do Oni Carmesim','Armadura do Ninja Neon'];
+const PANTS_STYLES=['Jogger cargo','Jeans','Bermuda','Shorts','Bombacha do Oni Carmesim','Jogger do Ninja Neon'];
+const SHOES_STYLES=['Tênis cano alto','Tênis','Descalço','Sandália Tabi do Oni','Tênis Neon do Ninja'];
+const MASK_STYLES=['Sem máscara','Máscara do Oni Carmesim','Máscara do Ninja Neon']; // v3.1: conjuntos originais, peca por peca
 const GLASSES_STYLES=['Sem óculos','Óculos escuro','Óculos colorido'];
 const SKIN_TONES=[0xe8b48c,0xc98a5e,0x9c6540,0x6e4226]; // tons do modelo novo (o padrao e o aprovado)
 const LOOK_DEFAULT={g:'m',hair:0,hairColor:0,outfit:0,skin:1,glasses:0,
-  shirt:0,shirtColor:0,pants:0,pantsColor:1,shoes:0,shoesColor:0,glassesColor:5};
+  shirt:0,shirtColor:0,pants:0,pantsColor:1,shoes:0,shoesColor:0,glassesColor:5,
+  mask:0,maskColor:9}; // mask/maskColor aditivos (v3.1): look antigo abre sem mascara
 function normalizeLook(l){ // migra look antigo (so outfit) e limita tudo as listas
   l=(l&&typeof l==='object')?l:{};
   const idx=(v,n,d)=>{ v=parseInt(v,10); return Number.isFinite(v)?Math.max(0,Math.min(n-1,v)):d; };
@@ -1111,7 +1113,8 @@ function normalizeLook(l){ // migra look antigo (so outfit) e limita tudo as lis
     shirtColor:idx(l.shirtColor,PIECE_COLORS.length,l.outfit?idx(l.outfit,PIECE_COLORS.length,0):0),
     pants:idx(l.pants,PANTS_STYLES.length,0),pantsColor:idx(l.pantsColor,PIECE_COLORS.length,1),
     shoes:idx(l.shoes,SHOES_STYLES.length,0),shoesColor:idx(l.shoesColor,PIECE_COLORS.length,0),
-    glassesColor:idx(l.glassesColor,PIECE_COLORS.length,5)};
+    glassesColor:idx(l.glassesColor,PIECE_COLORS.length,5),
+    mask:idx(l.mask,MASK_STYLES.length,0),maskColor:idx(l.maskColor,PIECE_COLORS.length,9)};
   return out;
 }
 /*__LOOK_CATALOG_END__*/
@@ -1253,21 +1256,27 @@ function charPalette(team,look,partName){
   if(look.shirt===2){ jacket=shirtBase; } // manga longa
   if(look.shirt===3){ jacket=skin; } // regata: ombro de fora
   if(look.shirt===4){ shirt=skin; jacket=skin; accent=skin; } // sem camiseta
+  if(look.shirt===5){ accent=linColor(0xff2e88); jacket=shadeCol(shirtBase,.68); } // quimono oni: faixa rosa-choque
+  if(look.shirt===6){ accent=linColor(0x22d3ee); jacket=shadeCol(shirtBase,1.6); } // armadura ninja: emblema ciano
   let skinRole=skin, skinLight=shadeCol(skin,1.18), skinShadow=shadeCol(skin,.90);
   if(isArm&&look.shirt===2){ skinRole=shirtBase; skinLight=shadeCol(shirtBase,1.15); skinShadow=shadeCol(shirtBase,.8); }
   if(isArm&&(look.shirt===3||look.shirt===4)){ shirt=skin; jacket=skin; accent=skin; }
+  if(isArm&&(look.shirt===5||look.shirt===6)){ skinRole=shirtBase; skinLight=shadeCol(shirtBase,1.15); skinShadow=shadeCol(shirtBase,.8); } // manga larga azul / manga justa ninja
   // --- calca (peca separada) ---
   const pantsBase=look.pants===0&&look.pantsColor===1?null:linColor(PIECE_COLORS[look.pantsColor]??PIECE_COLORS[1]);
   let cargo=pantsBase||[.070,.058,.125], cargoDark=pantsBase?shadeCol(pantsBase,.8):[.048,.040,.090],
       cargoLight=pantsBase?shadeCol(pantsBase,1.3):[.115,.095,.190];
   if(look.pants===1&&!pantsBase){ cargo=linColor(0x2b4a7a); cargoDark=shadeCol(cargo,.75); cargoLight=shadeCol(cargo,1.35); }
   if(isShin&&(look.pants===2||look.pants===3)){ cargo=skin; cargoDark=skinShadow; cargoLight=skinLight; } // bermuda/shorts: canela de fora
+  if(look.pants===4&&look.pantsColor===6){ cargo=linColor(0x6d28d9); cargoDark=shadeCol(cargo,.72); cargoLight=shadeCol(cargo,1.35); } // bombacha roxa
   // --- tenis/bota (peca separada) ---
   const shoesBase=linColor(PIECE_COLORS[look.shoesColor]??PIECE_COLORS[0]);
   let boot=look.shoes===0&&look.shoesColor===0?[.300,.140,.620]:shoesBase; // tenis cano alto roxo
   let bootSole=look.shoes!==2?[.88,.88,.86]:[.055,.055,.058]; // sola branca grossa
   let bootLace=look.shoes!==2?[.900,.900,.880]:[.160,.160,.170];
   if(look.shoes===2){ boot=skin; bootSole=skinShadow; bootLace=skin; } // descalco
+  if(look.shoes===3){ bootSole=linColor(0xc9a86a); bootLace=linColor(0xff2e88); } // tabi: sola de palha, tira rosa
+  if(look.shoes===4){ bootSole=[.05,.06,.09]; bootLace=linColor(0x2563eb); } // tenis neon: sola escura, detalhe azul-eletrico
   return {
     cargo,cargo_dark:cargoDark,cargo_light:cargoLight,
     jacket_dark:shadeCol(jacket,.72),jacket:jacket,
@@ -1326,7 +1335,7 @@ function charBase(g){
 function charGeometry(g,partIdx,team,look){
   look=normalizeLook(look);
   const key=[g,partIdx,team,look.skin,look.hairColor,look.shirt,look.shirtColor,
-    look.pants,look.pantsColor,look.shoes,look.shoesColor,look.glasses,look.glassesColor].join('/');
+    look.pants,look.pantsColor,look.shoes,look.shoesColor,look.glasses,look.glassesColor,look.mask,look.maskColor].join('/');
   if(_charVariant[key])return _charVariant[key];
   const base=charBase(g).parts[partIdx];
   const pal=charPalette(team,look,base.meta.n);
@@ -1452,6 +1461,12 @@ function applyHairStyle(hairMesh,headGroup,look,fem){
     addOn(CAP,0,.02,.145,.042,.17,.042,.38,0); } }
   else if(hs===5){ squash(.94,.78,.94,.035);                 // coque
     addOn(SPH,0,.335,.075,.062,.062,.062,0,0); }
+  else if(hs===7){ squash(.98,.82,.98,.03);                  // coque do ronin (v3.1)
+    addOn(CAP,0,.345,.055,.040,.105,.040,.55,0);
+    addOn(SPH,0,.395,.095,.045,.045,.045,0,0); }
+  else if(hs===8){ squash(.96,.72,1.0,.045);                 // prateado pra tras + coque no topo (ninja)
+    addOn(CAP,0,.330,.030,.038,.095,.038,.25,0);
+    addOn(SPH,0,.385,.055,.048,.048,.048,0,0); }
   // hs===0: cabelo original aprovado, sem transformacao
 }
 
@@ -1473,6 +1488,7 @@ function stylizeCharacter(nodes,look,fem){
   const SPH=charGeo('sph',()=>new THREE.SphereGeometry(1,14,10));
   const CONE=charGeo('cone',()=>new THREE.ConeGeometry(1,1,10));
   const TORUS=charGeo('torus',()=>new THREE.TorusGeometry(1,.16,8,24));
+  const CAP=charGeo('cap',()=>new THREE.CapsuleGeometry(1,1,4,10));
   function add(parent,geo,mat,x,y,z,sx,sy,sz,rx,ry,rz){
     const m=new THREE.Mesh(geo,mat); m.position.set(x,y,z); m.scale.set(sx,sy,sz);
     if(rx)m.rotation.x=rx; if(ry)m.rotation.y=ry; if(rz)m.rotation.z=rz;
@@ -1480,10 +1496,11 @@ function stylizeCharacter(nodes,look,fem){
   }
   // rosto expressivo: sobrancelhas marcadas + sorriso (frente = -Z)
   const browMat=charMat(HAIR_COLORS[look.hairColor]??HAIR_COLORS[0]);
-  add(head,BOX,browMat,-.040,.212,-.104,.048,.009,.012,0,0,.28);
-  add(head,BOX,browMat,.040,.212,-.104,.048,.009,.012,0,0,-.28);
-  const smile=add(head,TORUS,charMat(0x7a2e22),0,.098,-.106,.024,.024,.024,0,0,Math.PI);
-  smile.geometry=charGeo('smile',()=>new THREE.TorusGeometry(1,.18,6,16,Math.PI));
+  const faceFree=look.mask!==1, smileFree=look.mask===0;
+  if(faceFree){ add(head,BOX,browMat,-.040,.212,-.104,.048,.009,.012,0,0,.28);
+  add(head,BOX,browMat,.040,.212,-.104,.048,.009,.012,0,0,-.28); }
+  if(smileFree){ const smile=add(head,TORUS,charMat(0x7a2e22),0,.098,-.106,.024,.024,.024,0,0,Math.PI);
+  smile.geometry=charGeo('smile',()=>new THREE.TorusGeometry(1,.18,6,16,Math.PI)); }
   if(fem){ const blush=charMat(0xe88ca0);
     add(head,SPH,blush,-.064,.118,-.088,.020,.011,.007);
     add(head,SPH,blush,.064,.118,-.088,.020,.011,.007);
@@ -1515,7 +1532,7 @@ function stylizeCharacter(nodes,look,fem){
     add(nodes.legR_shin,BOX,patch,0,-.060,-.082,.105,.120,.030);
   }
   // tenis chunky: sola grossa branca + detalhe laranja
-  if(look.shoes!==2){
+  if(look.shoes!==2&&look.shoes!==3&&look.shoes!==4){
     const sole=charMat(0xf2f2ee), stripe=charMat(0xff7a1a);
     for(const shin of [nodes.legL_shin,nodes.legR_shin]){
       add(shin,BOX,sole,0,-.505,-.055,.125,.050,.260);
@@ -1523,10 +1540,102 @@ function stylizeCharacter(nodes,look,fem){
     }
   }
   // detalhe urbano: corrente dourada com pingente no peito
-  if(look.shirt!==4){
+  if(look.shirt!==4&&look.shirt!==5&&look.shirt!==6){
     const gold=charMat(0xd9a441);
     add(torso,TORUS,gold,0,.375,-.105,.085,.085,.085,1.15,0,0);
     add(torso,BOX,gold,0,.285,-.155,.030,.040,.012,0,0,.2);
+  }
+  /* Conjunto Oni Carmesim (v3.1, original): cada peca separada e
+     combinavel — mascara, quimono, bombacha e tabi. */
+  if(look.mask===1){
+    const maskMat=charMat(PIECE_COLORS[look.maskColor]===0x6b4a2b?0x8a3b26:PIECE_COLORS[look.maskColor]);
+    const hornMat=charMat(0xe8dcc3), darkMat=charMat(0x1a0d08), fangMat=charMat(0xf5efe0);
+    add(head,SPH,maskMat,0,.158,-.102,.088,.108,.052);            // placa da mascara
+    add(head,SPH,maskMat,0,.205,-.132,.062,.040,.030);            // testa franzida
+    add(head,CONE,maskMat,0,.138,-.158,.026,.070,.026,-1.25,0,0); // nariz
+    for(const sx of [-1,1]){
+      add(head,CONE,hornMat,sx*.068,.300,-.055,.026,.115,.026,-.25,0,-sx*.55); // chifre curvo (base)
+      add(head,CONE,hornMat,sx*.105,.355,-.045,.017,.085,.017,-.55,0,-sx*.95); // chifre curvo (ponta)
+      add(head,BOX,charMat(0xffd23e),sx*.038,.190,-.150,.034,.010,.010,0,0,sx*.35); // olho brilhante
+      add(head,CONE,fangMat,sx*.034,.062,-.148,.011,.045,.011,Math.PI,0,0); // presa
+    }
+    add(head,BOX,darkMat,0,.082,-.150,.070,.014,.010);            // boca
+    add(head,TORUS,charMat(0xff2e88),0,.170,-.020,.108,.108,.108,Math.PI/2.35,0,0); // corda rosa
+  }
+  if(look.shirt===5){
+    const cloth=charMat(PIECE_COLORS[look.shirtColor]), pink=charMat(0xff2e88), wrap=charMat(0xf2ead8);
+    add(torso,BOX,pink,-.055,.330,-.158,.150,.034,.016,0,0,.62);  // gola cruzada
+    add(torso,BOX,pink,.055,.330,-.158,.150,.034,.016,0,0,-.62);
+    add(torso,TORUS,pink,0,.045,0,.205,.205,.205,Math.PI/2,0,0);  // faixa na cintura
+    add(torso,BOX,pink,.150,.020,-.120,.055,.150,.018,.15,0,.18); // ponta da faixa
+    for(const arm of [nodes.armL_upper,nodes.armR_upper]){
+      add(arm,CONE,cloth,0,-.235,0,.125,.300,.125,Math.PI,0,0);   // manga larga
+      add(arm,TORUS,pink,0,-.335,0,.112,.112,.112,Math.PI/2,0,0); // faixa rosa na manga
+    }
+    for(const fore of [nodes.armL_forearm,nodes.armR_forearm])
+      for(const yy of [-.10,-.17,-.24])
+        add(fore,TORUS,wrap,0,yy,0,.062,.062,.062,Math.PI/2,0,0); // bandagens brancas
+  }
+  if(look.pants===4){
+    const cloth=charMat(look.pantsColor===6?0x6d28d9:PIECE_COLORS[look.pantsColor]), pink=charMat(0xff2e88);
+    for(const thigh of [nodes.legL_thigh,nodes.legR_thigh])
+      add(thigh,CONE,cloth,0,-.250,0,.145,.430,.145,Math.PI,0,0); // bombacha larga
+    for(const shin of [nodes.legL_shin,nodes.legR_shin]){
+      add(shin,CONE,cloth,0,-.110,0,.118,.300,.118,Math.PI,0,0);
+      add(shin,BOX,pink,0,-.300,-.082,.110,.210,.034);            // protecao rosa na canela
+      add(shin,TORUS,pink,0,-.405,0,.068,.068,.068,Math.PI/2,0,0);
+    }
+  }
+  if(look.shoes===3){
+    const straw=charMat(0xc9a86a), pink=charMat(0xff2e88), cloth=charMat(PIECE_COLORS[look.shoesColor]);
+    for(const shin of [nodes.legL_shin,nodes.legR_shin]){
+      add(shin,BOX,straw,0,-.522,-.055,.128,.030,.270);           // sola da sandalia
+      add(shin,BOX,cloth,-.032,-.492,-.150,.052,.045,.110);       // dedo separado (tabi)
+      add(shin,BOX,cloth,.034,-.492,-.150,.058,.045,.110);
+      add(shin,BOX,pink,0,-.478,-.085,.120,.020,.030,0,0,.0);     // tira rosa
+    }
+  }
+  /* Conjunto Ninja Neon (v3.1, original): mascara, armadura, jogger
+     e tenis separados e combinaveis. */
+  if(look.mask===2){
+    const maskMat=charMat(PIECE_COLORS[look.maskColor]), cyan=charMat(0x22d3ee);
+    add(head,SPH,maskMat,0,.085,-.095,.082,.075,.050);            // mascara do nariz pra baixo
+    add(head,BOX,maskMat,0,.140,-.125,.120,.035,.030);            // faixa sobre o nariz
+    add(head,BOX,cyan,0,.105,-.142,.090,.010,.010);               // linha luminosa ciano
+    add(head,TORUS,maskMat,0,.095,-.010,.105,.105,.105,Math.PI/2.3,0,0); // tira atras
+  }
+  if(look.shirt===6){
+    const armor=charMat(0x232833), dark=charMat(PIECE_COLORS[look.shirtColor]), cyan=charMat(0x22d3ee);
+    add(torso,BOX,armor,0,.300,-.150,.240,.260,.045,.06,0,0);     // peitoral grafite
+    add(torso,BOX,armor,-.085,.415,-.145,.110,.070,.040,0,0,.25); // ombreiras
+    add(torso,BOX,armor,.085,.415,-.145,.110,.070,.040,0,0,-.25);
+    add(torso,TORUS,cyan,0,.330,-.178,.045,.045,.045,0,0,0);      // emblema brilhante ciano
+    add(torso,BOX,cyan,0,.330,-.180,.018,.018,.012,0,0,.78);
+    add(torso,BOX,dark,0,.120,-.155,.200,.090,.035);              // placa abdominal
+    for(const arm of [nodes.armL_upper,nodes.armR_upper])
+      add(arm,TORUS,cyan,0,-.200,0,.072,.072,.072,Math.PI/2,0,0); // faixa luminosa na manga
+    for(const fore of [nodes.armL_forearm,nodes.armR_forearm]){
+      add(fore,TORUS,cyan,0,-.120,0,.060,.060,.060,Math.PI/2,0,0);
+      add(fore,BOX,dark,0,-.300,0,.095,.110,.095);                // luva preta
+    }
+  }
+  if(look.pants===5){
+    const cloth=charMat(PIECE_COLORS[look.pantsColor]), cyan=charMat(0x22d3ee), cord=charMat(0xe8e8ec);
+    add(nodes.legL_thigh,BOX,cyan,.095,-.240,0,.014,.340,.060);   // faixa lateral
+    add(nodes.legR_thigh,BOX,cyan,-.095,-.240,0,.014,.340,.060);
+    for(const shin of [nodes.legL_shin,nodes.legR_shin])
+      add(shin,TORUS,cloth,0,-.400,0,.066,.066,.066,Math.PI/2,0,0); // punho do jogger
+    add(torso,CAP,cord,-.035,-.020,-.160,.012,.070,.012,.25,0,.15); // cordao
+    add(torso,CAP,cord,.035,-.020,-.160,.012,.070,.012,.25,0,-.15);
+  }
+  if(look.shoes===4){
+    const dark=charMat(0x11141c), blue=charMat(0x2563eb), cyan=charMat(0x22d3ee);
+    for(const shin of [nodes.legL_shin,nodes.legR_shin]){
+      add(shin,BOX,dark,0,-.360,-.020,.118,.190,.150);            // cano alto
+      add(shin,BOX,dark,0,-.515,-.055,.128,.045,.265);            // sola escura
+      add(shin,BOX,blue,0,-.478,-.150,.130,.024,.075);            // detalhe azul-eletrico
+      add(shin,TORUS,cyan,0,-.285,0,.070,.070,.070,Math.PI/2,0,0); // faixa neon no cano
+    }
   }
   // funde os enfeites por parte do corpo (1 malha por parte, leve no A16)
   const byParent=new Map();
@@ -1559,7 +1668,7 @@ function makePlayerMesh(team,name,look){
     if(parentMeta)nodes[parentMeta.n].add(grp); else root.add(grp);
   });
   const torso=nodes.torso, head=nodes.head;
-  if(look.hair>=HAIR_STYLES.length-1)nodes.hair.visible=false; // sem cabelo
+  if(look.hair===6)nodes.hair.visible=false; // sem cabelo (indice fixo: ronin entrou depois, look salvo nao muda)
   else applyHairStyle(nodes.hair.userData.mesh,head,look,fem);
   nodes.sunglasses.visible=(look.glasses|0)>0;
   stylizeCharacter(nodes,look,fem);
@@ -2437,24 +2546,29 @@ const VAULT_SUBS=[
    get:()=>myLook.g==='f'?1:0,set:i=>myLook.g=i?'f':'m',
    colorLabel:'TOM DE PELE',colors:SKIN_TONES,colorNames:SKIN_NAMES,
    getColor:()=>myLook.skin,setColor:i=>myLook.skin=i},
-  {id:'cabelo',icon:'💇',label:'Cabelo',items:HAIR_STYLES,icons:['💇','✂️','🔥','💁','🎀','🧁','🚫'],
-   get:()=>myLook.hair,set:i=>myLook.hair=i,
+  {id:'cabelo',icon:'💇',label:'Cabelo',items:HAIR_STYLES,icons:['💇','✂️','🔥','💁','🎀','🧁','🚫','🥷','🥷'],
+   get:()=>myLook.hair,set:i=>{myLook.hair=i;if(i===8)myLook.hairColor=6;},
    colorLabel:'COR DO CABELO',colors:HAIR_COLORS,colorNames:HAIR_COLOR_NAMES,
    getColor:()=>myLook.hairColor,setColor:i=>myLook.hairColor=i},
+  {id:'mascara',icon:'👹',label:'Máscara',items:MASK_STYLES,icons:['🚫','👹','🥷'],
+   rarities:[0,4,4],
+   get:()=>myLook.mask,set:i=>{myLook.mask=i;if(i===1)myLook.maskColor=9;if(i===2)myLook.maskColor=0;},
+   colorLabel:'COR DA MÁSCARA',colors:PIECE_COLORS,colorNames:PIECE_COLOR_NAMES,
+   getColor:()=>myLook.maskColor,setColor:i=>myLook.maskColor=i},
   {id:'oculos',icon:'🕶️',label:'Rosto',items:GLASSES_STYLES,icons:['🚫','🕶️','😎'],
    get:()=>myLook.glasses,set:i=>myLook.glasses=i,
    colorLabel:'COR DO ÓCULOS COLORIDO',colors:PIECE_COLORS,colorNames:PIECE_COLOR_NAMES,
    getColor:()=>myLook.glassesColor,setColor:i=>myLook.glassesColor=i},
-  {id:'camiseta',icon:'👕',label:'Camiseta',items:SHIRT_STYLES,icons:['👕','🦺','🧥','🎽','🚫'],
-   get:()=>myLook.shirt,set:i=>myLook.shirt=i,
+  {id:'camiseta',icon:'👕',label:'Camiseta',items:SHIRT_STYLES,icons:['👕','🦺','🧥','🎽','🚫','🥋','🥷'],
+   get:()=>myLook.shirt,set:i=>{myLook.shirt=i;if(i===5)myLook.shirtColor=2;if(i===6)myLook.shirtColor=0;},
    colorLabel:'COR DA CAMISETA',colors:PIECE_COLORS,colorNames:PIECE_COLOR_NAMES,
    getColor:()=>myLook.shirtColor,setColor:i=>myLook.shirtColor=i},
-  {id:'calca',icon:'👖',label:'Calça',items:PANTS_STYLES,icons:['👖','👖','🩳','🩳'],
-   get:()=>myLook.pants,set:i=>myLook.pants=i,
+  {id:'calca',icon:'👖',label:'Calça',items:PANTS_STYLES,icons:['👖','👖','🩳','🩳','🩳','👖'],
+   get:()=>myLook.pants,set:i=>{myLook.pants=i;if(i===4)myLook.pantsColor=6;if(i===5)myLook.pantsColor=0;},
    colorLabel:'COR DA CALÇA',colors:PIECE_COLORS,colorNames:PIECE_COLOR_NAMES,
    getColor:()=>myLook.pantsColor,setColor:i=>myLook.pantsColor=i},
-  {id:'tenis',icon:'👟',label:'Tênis',items:SHOES_STYLES,icons:['🥾','👟','🦶'],
-   get:()=>myLook.shoes,set:i=>myLook.shoes=i,
+  {id:'tenis',icon:'👟',label:'Tênis',items:SHOES_STYLES,icons:['🥾','👟','🦶','🩴','🥾'],
+   get:()=>myLook.shoes,set:i=>{myLook.shoes=i;if(i===3)myLook.shoesColor=8;if(i===4)myLook.shoesColor=0;},
    colorLabel:'COR DO TÊNIS',colors:PIECE_COLORS,colorNames:PIECE_COLOR_NAMES,
    getColor:()=>myLook.shoesColor,setColor:i=>myLook.shoesColor=i},
 ];
@@ -2493,7 +2607,7 @@ function buildCreator(){
     $('vaultGridTitle').textContent='ESTILO · '+sub.label.toUpperCase();
     const sel=sub.get();
     sub.items.forEach((name,i)=>{
-      const [rId,rLabel]=itemRarity(i,sub.items.length);
+      const [rId,rLabel]=sub.rarities?RARITIES[sub.rarities[i]??0]:itemRarity(i,sub.items.length);
       const b=document.createElement('button');
       b.className='vaultCard r-'+rId+(i===sel?' sel':'');
       b.innerHTML=(i===sel?'<span class="viEquipped">✔ EQUIPADO</span>':'')+
@@ -2520,7 +2634,7 @@ function buildCreator(){
   pv.onpointermove=e=>{ if(!vaultDrag||e.pointerId!==vaultDrag.id)return;
     vaultYaw+=(e.clientX-vaultDrag.x)*.012; vaultDrag.x=e.clientX; };
   pv.onpointerup=pv.onpointercancel=()=>{ vaultDrag=null; };
-  const selIdx=sub.get(), [rId,rLabel]=itemRarity(selIdx,sub.items.length);
+  const selIdx=sub.get(), [rId,rLabel]=sub.rarities?RARITIES[sub.rarities[selIdx]??0]:itemRarity(selIdx,sub.items.length);
   $('vaultItemName').textContent=sub.items[selIdx];
   $('vaultItemMeta').textContent=sub.label+' · '+rLabel+' · '+(sub.colorNames[sub.getColor()]||'');
 }
