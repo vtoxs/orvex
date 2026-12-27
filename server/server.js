@@ -6,6 +6,8 @@
 // Senha guardada só como hash scrypt com salt; sessão por token aleatório (hash guardado).
 // Aviso de atualização (v1.4): servidor informa versão mais nova + link do APK em /version.
 // Tela de entrada (v1.6): cliente abre em criar conta/entrar/convidado; protocolo de contas igual.
+// Conjunto Agente Fantasma (v3.3): skin agente de terno original por pecas
+// (mascara de gas/terno/calca social/sapato social), areas do Cofre.
 // Conjunto Ninja Neon (v3.1): skin ninja futurista original por pecas
 // (coque prateado/mascara/armadura/jogger/tenis neon), areas do Cofre.
 // Conjunto Oni Carmesim (v3.1): skin samurai/oni original por pecas
@@ -69,9 +71,9 @@ const COUNTDOWN_MS = parseInt(process.env.ORVEX_COUNTDOWN_MS || '3000', 10);   /
 // Quem abrir o jogo com versão antiga vê o aviso com botão ATUALIZAR.
 // (Também dá pra trocar sem mexer no código, pelas variáveis de ambiente
 //  ORVEX_LATEST_APP_VERSION / ORVEX_UPDATE_URL / ORVEX_UPDATE_NOTES.)
-const LATEST_APP_VERSION = process.env.ORVEX_LATEST_APP_VERSION || '3.2';
-const UPDATE_URL = process.env.ORVEX_UPDATE_URL || 'https://github.com/vtoxs/orvex/releases/download/v3.2/ORVEX-v3.2.apk'; // <-- link do APK mais novo (preencher a cada entrega)
-const UPDATE_NOTES = process.env.ORVEX_UPDATE_NOTES || 'Skins Oni Carmesim e Ninja Neon corrigidas: cores do conjunto e pecas alinhadas!';
+const LATEST_APP_VERSION = process.env.ORVEX_LATEST_APP_VERSION || '3.3';
+const UPDATE_URL = process.env.ORVEX_UPDATE_URL || 'https://github.com/vtoxs/orvex/releases/download/v3.3/ORVEX-v3.3.apk'; // <-- link do APK mais novo (preencher a cada entrega)
+const UPDATE_NOTES = process.env.ORVEX_UPDATE_NOTES || 'Nova skin lendaria Agente Fantasma: mascara de gas, terno preto e gravata vermelha, peca por peca no Cofre!';
 const MIN_APP_VERSION = process.env.ORVEX_MIN_APP_VERSION || '2.0'; // mapa novo: versao antiga atravessaria as casas, entao o aviso fica forte
 const MAP = 56;
 // Aparencia do personagem: listas fechadas (mesmos tamanhos do cliente), sem texto livre
@@ -79,8 +81,8 @@ const MAP = 56;
 // de cada uma), prontas pra skins futuras. Campos aditivos: cliente
 // antigo ignora, look antigo migra (outfit vira cor da camiseta).
 const LOOK_LIMITS = { hair: 9, hairColor: 8, outfit: 6, skin: 4, glasses: 3,
-  shirt: 7, shirtColor: 10, pants: 6, pantsColor: 10, shoes: 5, shoesColor: 10, glassesColor: 10,
-  mask: 3, maskColor: 10 };
+  shirt: 8, shirtColor: 10, pants: 7, pantsColor: 10, shoes: 6, shoesColor: 10, glassesColor: 10,
+  mask: 4, maskColor: 10 };
 const LOOK_DEFAULTS = { hair: 0, hairColor: 0, outfit: 0, skin: 1, glasses: 0,
   shirt: 0, shirtColor: 0, pants: 0, pantsColor: 1, shoes: 0, shoesColor: 0, glassesColor: 5,
   mask: 0, maskColor: 9 };
@@ -584,7 +586,7 @@ const server = http.createServer((req, res) => {
       minApp: MIN_APP_VERSION, updateUrl: UPDATE_URL, notes: UPDATE_NOTES }));
   } else if (req.url === '/health') {
     res.writeHead(200, {'Content-Type':'application/json', 'Access-Control-Allow-Origin':'*'});
-    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '3.2', latestApp: LATEST_APP_VERSION,
+    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '3.3', latestApp: LATEST_APP_VERSION,
       rooms: rooms.size,
       accounts: Object.keys(db.accounts).length,
       queues: Object.fromEntries(Object.entries(queues).map(([m,q])=>[m,q.length])) }));
