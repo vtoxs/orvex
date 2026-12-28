@@ -71,9 +71,9 @@ const COUNTDOWN_MS = parseInt(process.env.ORVEX_COUNTDOWN_MS || '3000', 10);   /
 // Quem abrir o jogo com versão antiga vê o aviso com botão ATUALIZAR.
 // (Também dá pra trocar sem mexer no código, pelas variáveis de ambiente
 //  ORVEX_LATEST_APP_VERSION / ORVEX_UPDATE_URL / ORVEX_UPDATE_NOTES.)
-const LATEST_APP_VERSION = process.env.ORVEX_LATEST_APP_VERSION || '3.5';
-const UPDATE_URL = process.env.ORVEX_UPDATE_URL || 'https://github.com/vtoxs/orvex/releases/download/v3.5/ORVEX-v3.5.apk'; // <-- link do APK mais novo (preencher a cada entrega)
-const UPDATE_NOTES = process.env.ORVEX_UPDATE_NOTES || 'Boneco agora tem dedos nas maos, masculino e feminino!';
+const LATEST_APP_VERSION = process.env.ORVEX_LATEST_APP_VERSION || '3.6';
+const UPDATE_URL = process.env.ORVEX_UPDATE_URL || 'https://github.com/vtoxs/orvex/releases/download/v3.6/ORVEX-v3.6.apk'; // <-- link do APK mais novo (preencher a cada entrega)
+const UPDATE_NOTES = process.env.ORVEX_UPDATE_NOTES || 'Props novos no mapa (caixa, barreira e barril) e casas remodeladas nos dois mapas!';
 const MIN_APP_VERSION = process.env.ORVEX_MIN_APP_VERSION || '2.0'; // mapa novo: versao antiga atravessaria as casas, entao o aviso fica forte
 const MAP = 56;
 // Aparencia do personagem: listas fechadas (mesmos tamanhos do cliente), sem texto livre
@@ -373,6 +373,20 @@ function buildMapData(mapId){
   const boxes=[],ramps=[];
   const B=(x,z,w,d,h,y0,kind,color)=>boxes.push({x,z,w,d,h,y0:y0||0,kind:kind||'wall',color:color||0});
   const R=(x,z,w,d,axis,dir,h0,h1)=>ramps.push({x,z,w,d,axis,dir,h0,h1});
+  // Props do BOB v3.6 (caixa/barreira/barril): cobertura nos dois mapas,
+  // conjuntos simetricos pros dois times, longe de spawn e sem fechar as
+  // ruas em cruz nem as portas. A caixa aqui e o colisor (movimento e tiro
+  // param nela, cliente e servidor); o visual e o GLB real embutido.
+  function addProps(){
+    const P=(kind,x,z,w,d,h,rot)=>boxes.push({x,z,w,d,h,y0:0,kind,rot:rot||0,color:0});
+    [[10,20],[-10,-20],[-10,20],[10,-20],[20,10],[-20,-10],[-20,10],[20,-10]]
+      .forEach(p=>P('prop-caixa',p[0],p[1],1.7,1.7,1.6,0));
+    P('prop-barreira',11,0,.95,2.7,1.35,1); P('prop-barreira',-11,0,.95,2.7,1.35,1);
+    P('prop-barreira',0,11,2.7,.95,1.35,0); P('prop-barreira',0,-11,2.7,.95,1.35,0);
+    [[11.9,18.1],[-11.9,-18.1],[-11.9,18.1],[11.9,-18.1],
+     [18.1,11.9],[-18.1,-11.9],[-18.1,11.9],[18.1,-11.9]]
+      .forEach(p=>P('prop-barril',p[0],p[1],1,1,1.45,0));
+  }
   // muros da borda
   B(0,-57,116,2,5,0,'border');B(0,57,116,2,5,0,'border');
   B(-57,0,2,116,5,0,'border');B(57,0,2,116,5,0,'border');
@@ -461,6 +475,7 @@ function buildMapData(mapId){
   spots.forEach(s=>B(s[0],s[1],s[2],s[3],s[4],0,s[4]>=5?'building':'crate',s[4]>=5?0x7f8c99:0xd9a441));
   [[-46,-14],[46,14],[-46,26],[46,-26],[-16,-46],[16,46]].forEach(p=>
     B(p[0],p[1],1,1,3,0,'tree',0x6b4a2b));
+  addProps();
   return {id:info.id,name:info.name,boxes,ramps,respawns:[[0,48],[0,-48],[48,0],[-48,0],
     [44,44],[-44,-44],[44,-44],[-44,44],[-30,44],[30,-44],[30,44],[-30,-44],
     [44,20],[-44,-20],[-44,20],[44,-20],[0,24],[0,-24],[24,0],[-24,0]]};
@@ -506,6 +521,7 @@ function buildMapData(mapId){
     sp[4]>=4.5?0xc98d54:0xe0b078));
   [[-48,-18],[48,18],[48,-18],[-48,18],[-18,-48],[18,48],[18,-48],[-18,48],
    [-34,36],[34,-36],[34,36],[-34,-36]].forEach(p=>B(p[0],p[1],1,1,3.2,0,'cactus',0x2e7d4f));
+  addProps();
   return {id:info.id,name:info.name,boxes,ramps,respawns:[[0,50],[0,-50],[50,0],[-50,0],
     [48,48],[-48,-48],[48,-48],[-48,48],[-34,44],[34,-44],[34,44],[-34,-44],
     [44,12],[-44,-12],[-44,12],[44,-12],[0,28],[0,-28],[28,0],[-28,0]]};
@@ -586,7 +602,7 @@ const server = http.createServer((req, res) => {
       minApp: MIN_APP_VERSION, updateUrl: UPDATE_URL, notes: UPDATE_NOTES }));
   } else if (req.url === '/health') {
     res.writeHead(200, {'Content-Type':'application/json', 'Access-Control-Allow-Origin':'*'});
-    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '3.5', latestApp: LATEST_APP_VERSION,
+    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '3.6', latestApp: LATEST_APP_VERSION,
       rooms: rooms.size,
       accounts: Object.keys(db.accounts).length,
       queues: Object.fromEntries(Object.entries(queues).map(([m,q])=>[m,q.length])) }));
