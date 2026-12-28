@@ -1,4 +1,7 @@
 // ORVEX — servidor multiplayer online (time contra time)
+// Corpo v4 + 3 roupas novas (v3.7): roupas velhas fora, so guerreira/
+// tatica/streetwear por pecas + categoria tenis + 10 cabelos novos;
+// look salvo antigo migra pra uma das novas no sanitizeLook.
 // Matchmaking automático por modo (Solo/Duo/Squad) com botão JOGAR; sala privada
 // por código continua como opção secundária pra jogar com amigos. Sem robôs.
 // Servidor autoritativo: vida, dano, placar, respawn e fim de partida validados aqui.
@@ -71,27 +74,32 @@ const COUNTDOWN_MS = parseInt(process.env.ORVEX_COUNTDOWN_MS || '3000', 10);   /
 // Quem abrir o jogo com versão antiga vê o aviso com botão ATUALIZAR.
 // (Também dá pra trocar sem mexer no código, pelas variáveis de ambiente
 //  ORVEX_LATEST_APP_VERSION / ORVEX_UPDATE_URL / ORVEX_UPDATE_NOTES.)
-const LATEST_APP_VERSION = process.env.ORVEX_LATEST_APP_VERSION || '3.6';
-const UPDATE_URL = process.env.ORVEX_UPDATE_URL || 'https://github.com/vtoxs/orvex/releases/download/v3.6/ORVEX-v3.6.apk'; // <-- link do APK mais novo (preencher a cada entrega)
-const UPDATE_NOTES = process.env.ORVEX_UPDATE_NOTES || 'Props novos no mapa (caixa, barreira e barril) e casas remodeladas nos dois mapas!';
+const LATEST_APP_VERSION = process.env.ORVEX_LATEST_APP_VERSION || '3.7';
+const UPDATE_URL = process.env.ORVEX_UPDATE_URL || 'https://github.com/vtoxs/orvex/releases/download/v3.7/ORVEX-v3.7.apk'; // <-- link do APK mais novo (preencher a cada entrega)
+const UPDATE_NOTES = process.env.ORVEX_UPDATE_NOTES || 'Corpo novo, 3 roupas novas (guerreira, tática e streetwear), tênis separado e 10 cabelos novos!';
 const MIN_APP_VERSION = process.env.ORVEX_MIN_APP_VERSION || '2.0'; // mapa novo: versao antiga atravessaria as casas, entao o aviso fica forte
 const MAP = 56;
 // Aparencia do personagem: listas fechadas (mesmos tamanhos do cliente), sem texto livre
 // v2.9: pecas separadas (cabelo/camiseta/calca/tenis/oculos, modelo+cor
 // de cada uma), prontas pra skins futuras. Campos aditivos: cliente
 // antigo ignora, look antigo migra (outfit vira cor da camiseta).
-const LOOK_LIMITS = { hair: 9, hairColor: 8, outfit: 6, skin: 4, glasses: 3,
-  shirt: 8, shirtColor: 10, pants: 7, pantsColor: 10, shoes: 6, shoesColor: 10, glassesColor: 10,
-  mask: 4, maskColor: 10 };
+const LOOK_LIMITS = { hair: 5, hairColor: 8, outfit: 6, skin: 4, glasses: 1,
+  shirt: 3, shirtColor: 10, pants: 3, pantsColor: 10, shoes: 3, shoesColor: 10, glassesColor: 10,
+  mask: 1, maskColor: 10 };
 const LOOK_DEFAULTS = { hair: 0, hairColor: 0, outfit: 0, skin: 1, glasses: 0,
-  shirt: 0, shirtColor: 0, pants: 0, pantsColor: 1, shoes: 0, shoesColor: 0, glassesColor: 5,
+  shirt: 2, shirtColor: 0, pants: 2, pantsColor: 1, shoes: 2, shoesColor: 0, glassesColor: 5,
   mask: 0, maskColor: 9 };
 function sanitizeLook(l){
   l = (l && typeof l === 'object') ? l : {};
   const idx = (v, n, d) => { v = parseInt(v, 10); return Number.isFinite(v) ? clamp(v, 0, n - 1) : d; };
+  // migracao v3.7: peca antiga de roupa vira uma das 3 novas
+  const mig3 = (v, d) => { v = parseInt(v, 10);
+    return Number.isFinite(v) ? (v >= 0 && v <= 2 ? v : ((v % 3) + 3) % 3) : d; };
   const out = { g: l.g === 'f' ? 'f' : 'm' };
   for (const k of Object.keys(LOOK_LIMITS))
-    out[k] = idx(l[k], LOOK_LIMITS[k], k === 'shirtColor' && l.outfit ? idx(l.outfit, 10, 0) : LOOK_DEFAULTS[k]);
+    out[k] = (k === 'shirt' || k === 'pants' || k === 'shoes')
+      ? mig3(l[k], LOOK_DEFAULTS[k])
+      : idx(l[k], LOOK_LIMITS[k], LOOK_DEFAULTS[k]);
   return out;
 }
 const MAX_HP = 200;           // vida maxima (pedido do usuario)
@@ -602,7 +610,7 @@ const server = http.createServer((req, res) => {
       minApp: MIN_APP_VERSION, updateUrl: UPDATE_URL, notes: UPDATE_NOTES }));
   } else if (req.url === '/health') {
     res.writeHead(200, {'Content-Type':'application/json', 'Access-Control-Allow-Origin':'*'});
-    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '3.6', latestApp: LATEST_APP_VERSION,
+    res.end(JSON.stringify({ ok: true, game: 'ORVEX', version: '3.7', latestApp: LATEST_APP_VERSION,
       rooms: rooms.size,
       accounts: Object.keys(db.accounts).length,
       queues: Object.fromEntries(Object.entries(queues).map(([m,q])=>[m,q.length])) }));
